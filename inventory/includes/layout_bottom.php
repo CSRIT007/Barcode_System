@@ -7,11 +7,23 @@
         var icon = document.getElementById('theme-icon');
         var navToggle = document.getElementById('nav-toggle');
 
+        function isMobileNav() {
+            return window.matchMedia('(max-width: 760px)').matches;
+        }
+        function setNavCollapsed(collapsed) {
+            root.classList.toggle('nav-collapsed', collapsed);
+            if (!isMobileNav()) {
+                try { localStorage.setItem('navCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+            }
+        }
         if (navToggle) {
             navToggle.addEventListener('click', function () {
-                var collapsed = root.classList.toggle('nav-collapsed');
-                try { localStorage.setItem('navCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+                setNavCollapsed(!root.classList.contains('nav-collapsed'));
             });
+        }
+        var backdrop = document.getElementById('nav-backdrop');
+        if (backdrop) {
+            backdrop.addEventListener('click', function () { setNavCollapsed(true); });
         }
 
         if (!toggle || !icon) return;

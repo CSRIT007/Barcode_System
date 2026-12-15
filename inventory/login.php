@@ -30,6 +30,7 @@ $flash = getFlash();
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
     (function () {
         var stored = localStorage.getItem('theme');
@@ -56,6 +57,12 @@ $flash = getFlash();
     #theme-toggle { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--icon-border); background: var(--icon-bg); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
     #theme-toggle svg { display: block; width: 16px; height: 16px; }
     footer.site-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; background: var(--surface); border-top: 1px solid var(--border); color: var(--muted); text-align: center; padding: 10px 16px; font-size: 0.8rem; }
+    @media (max-width: 480px) {
+        body { align-items: flex-start; padding: 28px 12px 72px; }
+        .login-card { padding: 28px 16px; box-shadow: none; }
+        .login-card h1 { margin: 0 36px 16px 0; font-size: 1.05rem; }
+        .login-logo { width: 108px; }
+    }
 </style>
 </head>
 <body>

@@ -145,7 +145,18 @@ require __DIR__ . '/includes/layout_top.php';
     }
     .dash-stats .icon-badge svg { width: 13px; height: 13px; }
     .dash-stats .stat .label { white-space: nowrap; font-size: 0.74rem; padding-right: 30px; overflow: hidden; }
-    .dash-stats .stat .value { padding-right: 4px; margin-top: 10px; font-size: clamp(1rem, 6.4cqi, 1.28rem); }
+    .dash-stats .stat .value { padding-right: 4px; margin-top: 10px; font-size: clamp(0.9rem, 6.4cqi, 1.28rem); }
+    @media (max-width: 1200px) {
+        .dash-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .dash-stats .stat,
+        .dash-stats .stat-value { flex: none; }
+    }
+    @media (max-width: 640px) {
+        .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dash-stats .stat { min-height: 88px; padding: 12px 10px; }
+        .dash-stats .stat .label { white-space: normal; line-height: 1.2; overflow: visible; font-size: 0.7rem; padding-right: 26px; }
+        .dash-stats .stat .value { font-size: clamp(0.8rem, 8cqi, 1.05rem); overflow: hidden; text-overflow: ellipsis; }
+    }
 </style>
 
 <div class="stats dash-stats">

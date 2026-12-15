@@ -17,7 +17,7 @@ $pageTitle = 'Log Out';
 require __DIR__ . '/includes/layout_top.php';
 ?>
 
-<div class="card" style="max-width:420px; margin-left:4cm;">
+<div class="card" style="max-width:420px;">
     <h2 style="margin-top:0;">Log Out</h2>
     <p>Are you sure you want to log out, <strong><?= e(currentUser()) ?></strong>?</p>
     <form method="post" style="display:flex; gap:8px;">

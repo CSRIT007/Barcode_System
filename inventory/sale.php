@@ -244,7 +244,7 @@ require __DIR__ . '/includes/layout_top.php';
     .page-tabs a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .page-tabs a .nav-ico { width: 15px; height: 15px; }
     .pos-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.7fr); gap: 16px; align-items: start; }
-    @media (max-width: 860px) { .pos-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .pos-grid { grid-template-columns: 1fr; } }
     .money-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 0.95rem; }
     .money-row.total { font-size: 1.25rem; font-weight: 700; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
     .pos-field { margin-top: 12px; }

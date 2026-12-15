@@ -66,25 +66,41 @@ function renderPageAccessGrid(array $current): void
     <?php
 }
 
-function renderAccessChips(array $user): void
+function renderAccessChips(array $user, int $limit = 0): void
 {
     if (($user['role'] ?? '') === 'admin') {
-        echo '<span class="chip">All pages</span>';
+        echo '<span class="chip chip-all">All pages</span>';
         return;
     }
     $access = userPageAccess($user);
     if (!$access) {
-        echo '<span style="color:var(--muted); font-size:0.85em;">No pages</span>';
+        echo '<span class="chip-empty">No pages</span>';
         return;
     }
     $catalog = pageAccessCatalog();
+    $total = count($access);
+    $shown = 0;
     foreach ($access as $page => $actions) {
+        if ($limit > 0 && $shown >= $limit) {
+            break;
+        }
         $label = $catalog[$page]['label'] ?? $page;
+        $short = [
+            'Products & Categories' => 'Products',
+            'Suppliers & Warehouses' => 'Suppliers',
+            'Stock Count & Scan' => 'Stock count',
+            'Users (accounts)' => 'Users',
+        ];
+        $label = $short[$label] ?? $label;
         echo '<span class="chip">' . e($label) . '<span class="dots">';
         foreach (['view', 'edit', 'delete'] as $action) {
             $on = in_array($action, $actions, true) ? ' on-' . $action : '';
             echo '<i class="' . $on . '" title="' . e($action) . '"></i>';
         }
         echo '</span></span>';
+        $shown++;
+    }
+    if ($limit > 0 && $total > $limit) {
+        echo '<span class="chip chip-more">+' . ($total - $limit) . '</span>';
     }
 }

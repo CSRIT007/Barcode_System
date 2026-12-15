@@ -5,6 +5,7 @@ $text = isset($_GET['text']) ? trim($_GET['text']) : '';
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
     (function () {
         var stored = localStorage.getItem('theme');

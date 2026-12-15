@@ -2,13 +2,16 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
     (function () {
         var stored = localStorage.getItem('theme');
         var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
         try {
-            if (localStorage.getItem('navCollapsed') === '1') {
+            if (window.matchMedia('(max-width: 760px)').matches) {
+                document.documentElement.classList.add('nav-collapsed');
+            } else if (localStorage.getItem('navCollapsed') === '1') {
                 document.documentElement.classList.add('nav-collapsed');
             }
         } catch (e) {}
@@ -102,14 +105,38 @@
     html.nav-collapsed .app-topbar { left: 0; }
     html.nav-collapsed .app-shell { margin-left: 0; }
     html.nav-collapsed footer.site-footer { left: 0; }
+    .nav-backdrop { display: none; }
     @media (max-width: 760px) {
-        .app-sidebar { width: 190px; }
-        .app-topbar { left: 190px; }
-        .app-shell { margin-left: 190px; }
-        footer.site-footer { left: 190px; }
-        html.nav-collapsed .app-topbar { left: 0; }
-        html.nav-collapsed .app-shell { margin-left: 0; }
-        html.nav-collapsed footer.site-footer { left: 0; }
+        .app-sidebar {
+            width: min(260px, 86vw);
+            transform: translateX(-100%);
+            z-index: 250;
+        }
+        html:not(.nav-collapsed) .app-sidebar { transform: translateX(0); }
+        .app-topbar,
+        html:not(.nav-collapsed) .app-topbar { left: 0; }
+        .app-shell,
+        html:not(.nav-collapsed) .app-shell { margin-left: 0; }
+        footer.site-footer,
+        html:not(.nav-collapsed) footer.site-footer { left: 0; }
+        html:not(.nav-collapsed) .nav-backdrop {
+            display: block;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 18, 28, 0.45);
+            z-index: 200;
+        }
+        main, main.wide, main.full { padding: 0 14px 80px; }
+        .top-user { display: none; }
+        .top-brand { max-width: min(58vw, 280px); }
+        .brand-text { display: none; }
+        .dash-filters,
+        .dash-actions { flex: 1 1 100%; flex-wrap: wrap; width: 100%; margin-left: 0; justify-content: flex-start; }
+        .dash-filters input[type=text],
+        .dash-filters select,
+        .dash-actions select { width: 100%; min-width: 0; }
+        .dash-bar { align-items: stretch; }
+        .actions { flex-wrap: wrap; }
     }
     @media print {
         .app-sidebar, .app-topbar { display: none !important; }
@@ -276,7 +303,7 @@ $navIcon = static function (string $name): string {
                 <path d="M4 7h16M4 12h16M4 17h16"/>
             </svg>
         </button>
-        <a class="top-brand" href="index.php"><img src="assets/logo.png" alt="Smile">Smile Barcode Inventory System</a>
+        <a class="top-brand" href="index.php"><img src="assets/logo.png" alt="Smile"><span class="brand-text">Smile Barcode Inventory System</span></a>
     </div>
     <div class="topbar-actions">
         <?php if (isLoggedIn()): ?>
@@ -332,6 +359,7 @@ $navIcon = static function (string $name): string {
         <?php endif; ?>
     </nav>
 </aside>
+<div class="nav-backdrop" id="nav-backdrop"></div>
 <div class="app-shell">
 <main class="<?= !empty($fullWidth) ? 'full' : (!empty($wideLayout) ? 'wide' : '') ?>">
 <?php if (function_exists('sharedDataWarning') && sharedDataWarning() !== ''): ?>
