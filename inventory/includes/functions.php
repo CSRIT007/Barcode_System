@@ -201,20 +201,40 @@ function saveJsonFile(string $file, $data, bool $reindex = true): void
 
 function withDataLock(callable $callback)
 {
-    $dir = dataDir();
-    if (!is_dir($dir)) {
-        mkdir($dir, 0777, true);
-    }
-    $fp = fopen($dir . '/.lock', 'c');
-    if ($fp === false) {
+    static $depth = 0;
+    if ($depth > 0) {
         return $callback();
     }
-    flock($fp, LOCK_EX);
+    $depth++;
     try {
-        return $callback();
+        if (function_exists('dbReady') && dbReady()) {
+            $got = db()->query("SELECT GET_LOCK('smile_barcode_data', 15)")->fetchColumn();
+            if ((int) $got !== 1) {
+                throw new RuntimeException('Shop is busy. Try the sale again.');
+            }
+            try {
+                return $callback();
+            } finally {
+                db()->query("SELECT RELEASE_LOCK('smile_barcode_data')");
+            }
+        }
+        $dir = dataDir();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        $fp = fopen($dir . '/.lock', 'c');
+        if ($fp === false) {
+            return $callback();
+        }
+        flock($fp, LOCK_EX);
+        try {
+            return $callback();
+        } finally {
+            flock($fp, LOCK_UN);
+            fclose($fp);
+        }
     } finally {
-        flock($fp, LOCK_UN);
-        fclose($fp);
+        $depth--;
     }
 }
 
@@ -563,7 +583,7 @@ function movementTypeLabel(string $type): string
     return $labels[$type] ?? ucfirst($type);
 }
 
-function logMovement(array &$movements, array $fields): array
+function logMovement(array &$movements, array $fields, bool $persist = true): array
 {
     $movement = [
         'id' => nextMovementId($movements),
@@ -576,9 +596,12 @@ function logMovement(array &$movements, array $fields): array
         'note' => $fields['note'] ?? '',
         'user' => function_exists('currentUser') ? (currentUser() ?? 'System') : 'System',
         'created_at' => date('Y-m-d H:i:s'),
+        'warehouse' => (string) ($fields['warehouse'] ?? ''),
     ];
     $movements[] = $movement;
-    saveMovements($movements);
+    if ($persist) {
+        saveMovements($movements);
+    }
     return $movement;
 }
 
@@ -632,7 +655,7 @@ function filterMovements(array $movements, array $products, string $dateFrom, st
 
 // Applies a quantity change to a product and records it in the movement log in one step.
 // Returns the updated product, or null if the product doesn't exist or the change would go negative.
-function adjustStock(array &$products, array &$movements, int $productId, int $change, string $type, string $note = '', ?string $warehouse = null): ?array
+function adjustStock(array &$products, array &$movements, int $productId, int $change, string $type, string $note = '', ?string $warehouse = null, bool $persist = true): ?array
 {
     $index = findProductIndex($products, $productId);
     if ($index === null) {
@@ -653,11 +676,38 @@ function adjustStock(array &$products, array &$movements, int $productId, int $c
     if ($next < 0) {
         return null;
     }
+
+    if ($persist && function_exists('dbReady') && dbReady() && function_exists('dbAdjustStockDelta')) {
+        $applied = dbAdjustStockDelta($productId, $change, $warehouse);
+        if ($applied === null) {
+            return null;
+        }
+        $products[$index]['stock'][$warehouse] = $applied['warehouse_qty'];
+        $products[$index]['warehouse'] = $products[$index]['warehouse'] ?? $warehouse;
+        $products[$index]['quantity'] = $applied['total'];
+        logMovement($movements, [
+            'product_id' => $productId,
+            'product_code' => $products[$index]['code'],
+            'product_name' => $products[$index]['name'],
+            'type' => $type,
+            'change' => $change,
+            'quantity_after' => (int) $products[$index]['quantity'],
+            'note' => trim($note . ' [' . $warehouse . ']'),
+            'warehouse' => $warehouse,
+        ], false);
+        if (function_exists('dbInsertMovement')) {
+            dbInsertMovement($movements[array_key_last($movements)]);
+        }
+        if (function_exists('logActivity')) {
+            $sign = $change > 0 ? '+' : '';
+            logActivity('stock', $products[$index]['name'] . ' ' . $sign . $change . ' ' . $type . ' in ' . $warehouse . ($note !== '' ? ' (' . $note . ')' : ''));
+        }
+        return $products[$index];
+    }
+
     $products[$index]['stock'][$warehouse] = $next;
     $products[$index]['warehouse'] = $products[$index]['warehouse'] ?? $warehouse;
     $products[$index]['quantity'] = array_sum($products[$index]['stock']);
-    saveProducts($products);
-
     logMovement($movements, [
         'product_id' => $productId,
         'product_code' => $products[$index]['code'],
@@ -667,10 +717,13 @@ function adjustStock(array &$products, array &$movements, int $productId, int $c
         'quantity_after' => (int) $products[$index]['quantity'],
         'note' => trim($note . ' [' . $warehouse . ']'),
         'warehouse' => $warehouse,
-    ]);
-    if (function_exists('logActivity')) {
-        $sign = $change > 0 ? '+' : '';
-        logActivity('stock', $products[$index]['name'] . ' ' . $sign . $change . ' ' . $type . ' in ' . $warehouse . ($note !== '' ? ' (' . $note . ')' : ''));
+    ], $persist);
+    if ($persist) {
+        saveProducts($products);
+        if (function_exists('logActivity')) {
+            $sign = $change > 0 ? '+' : '';
+            logActivity('stock', $products[$index]['name'] . ' ' . $sign . $change . ' ' . $type . ' in ' . $warehouse . ($note !== '' ? ' (' . $note . ')' : ''));
+        }
     }
 
     return $products[$index];
@@ -1098,9 +1151,12 @@ function completeSale(array &$products, array &$movements, array &$sales, array 
     $paid = $paidCents / 100;
     $change = max(0, $paidCents - $totalCents) / 100;
 
-    $id = nextSaleId($sales);
+    $useDb = function_exists('dbReady') && dbReady();
+    $id = $useDb && function_exists('dbNextId') ? dbNextId('sales') : nextSaleId($sales);
     $invoice = makeInvoiceNo($id);
+    $warehouse = (string) ($cart['warehouse'] ?? 'Main');
     $items = [];
+    $pendingSerials = [];
     foreach ($cart['items'] as $item) {
         $lineTotal = round((float) $item['price'] * (int) $item['quantity'], 2);
         $product = findProductById($products, (int) $item['product_id']);
@@ -1123,12 +1179,8 @@ function completeSale(array &$products, array &$movements, array &$sales, array 
             'discount_amount' => $lineDiscount,
             'serials' => $serials,
         ];
-        $updated = adjustStock($products, $movements, (int) $item['product_id'], -$pieces, 'sale', 'Sale ' . $invoice, (string) ($cart['warehouse'] ?? 'Main'));
-        if ($updated === null) {
-            throw new RuntimeException('Stock changed before checkout. The sale was not saved.');
-        }
-        if ($serials && function_exists('markSerialsSold')) {
-            markSerialsSold($serials, $id);
+        if ($serials) {
+            $pendingSerials = array_merge($pendingSerials, $serials);
         }
     }
 
@@ -1150,7 +1202,7 @@ function completeSale(array &$products, array &$movements, array &$sales, array 
         'payment_type' => $cart['payment_type'],
         'amount_paid' => $paid,
         'change_due' => $change,
-        'warehouse' => (string) ($cart['warehouse'] ?? 'Main'),
+        'warehouse' => $warehouse,
         'customer_id' => (int) ($cart['customer_id'] ?? 0),
         'customer_name' => function_exists('customerName') ? customerName((int) ($cart['customer_id'] ?? 0)) : '',
         'shift_id' => function_exists('openShiftId') ? openShiftId() : 0,
@@ -1158,8 +1210,46 @@ function completeSale(array &$products, array &$movements, array &$sales, array 
         'counter' => function_exists('counterName') ? counterName() : '',
     ];
     $sale['profit'] = saleProfit($sale);
-    $sales[] = $sale;
-    saveSales($sales);
+
+    $pdo = $useDb ? db() : null;
+    if ($pdo) {
+        $pdo->beginTransaction();
+    }
+    try {
+        foreach ($items as $item) {
+            $updated = adjustStock(
+                $products,
+                $movements,
+                (int) $item['product_id'],
+                -(int) $item['pieces'],
+                'sale',
+                'Sale ' . $invoice,
+                $warehouse,
+                $useDb
+            );
+            if ($updated === null) {
+                throw new RuntimeException('Stock changed before checkout. The sale was not saved.');
+            }
+        }
+        $sales[] = $sale;
+        if ($useDb && function_exists('dbInsertSale')) {
+            dbInsertSale($sale);
+            $pdo->commit();
+        } else {
+            saveProducts($products);
+            saveMovements($movements);
+            saveSales($sales);
+        }
+    } catch (Throwable $e) {
+        if ($pdo && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e instanceof RuntimeException ? $e : new RuntimeException('The sale was not saved.');
+    }
+
+    if ($pendingSerials && function_exists('markSerialsSold')) {
+        markSerialsSold($pendingSerials, $id);
+    }
     rememberTaxRate((float) $cart['tax_rate']);
     return $sale;
 }
