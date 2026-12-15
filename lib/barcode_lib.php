@@ -34,25 +34,40 @@ function buildCode39Image(string $text, float $scale = 1.0, int $barHeight = 0, 
         return null;
     }
 
-    $scale = max(0.5, min(3.0, $scale));
+    $scale = max(0.25, min(3.0, $scale));
     $fullText = '*' . $text . '*';
 
     $narrow = max(1, (int) round(2 * $scale));
     $wide = $narrow * 3;
-    $barHeight = $barHeight > 0 ? max(24, min(200, $barHeight)) : (int) round(100 * $scale);
+    $barHeight = $barHeight > 0 ? max(16, min(200, $barHeight)) : (int) round(100 * $scale);
     $quietZone = $narrow * 10;
     $intercharGap = $narrow;
 
-    $totalWidth = $quietZone;
+    $barsWidth = $quietZone;
     foreach (str_split($fullText) as $char) {
         foreach (str_split($patterns[$char]) as $bit) {
-            $totalWidth += ($bit === '1') ? $wide : $narrow;
+            $barsWidth += ($bit === '1') ? $wide : $narrow;
         }
-        $totalWidth += $intercharGap;
+        $barsWidth += $intercharGap;
     }
-    $totalWidth += $quietZone;
+    $barsWidth += $quietZone;
 
-    $labelHeight = $withLabel ? (int) round(20 * $scale) : 0;
+    $font = 3;
+    $labelHeight = 0;
+    if ($withLabel) {
+        if ($scale < 0.7) {
+            $font = 1;
+        } elseif ($scale < 1.1) {
+            $font = 2;
+        } elseif ($scale < 1.5) {
+            $font = 3;
+        } else {
+            $font = 5;
+        }
+        $labelHeight = imagefontheight($font) + 6;
+    }
+    $textWidth = $withLabel ? imagefontwidth($font) * strlen($text) : 0;
+    $totalWidth = max($barsWidth, $textWidth + $quietZone * 2);
     $imgHeight = $barHeight + $labelHeight;
 
     $im = imagecreatetruecolor($totalWidth, $imgHeight);
@@ -60,7 +75,7 @@ function buildCode39Image(string $text, float $scale = 1.0, int $barHeight = 0, 
     $black = imagecolorallocate($im, 0, 0, 0);
     imagefilledrectangle($im, 0, 0, $totalWidth, $imgHeight, $white);
 
-    $x = $quietZone;
+    $x = (int) (($totalWidth - $barsWidth) / 2) + $quietZone;
     foreach (str_split($fullText) as $char) {
         $isBar = true;
         foreach (str_split($patterns[$char]) as $bit) {
@@ -75,10 +90,8 @@ function buildCode39Image(string $text, float $scale = 1.0, int $barHeight = 0, 
     }
 
     if ($withLabel) {
-        $font = $scale >= 1.5 ? 5 : 3;
-        $fontWidth = imagefontwidth($font);
-        $textX = (int) (($totalWidth - $fontWidth * strlen($text)) / 2);
-        imagestring($im, $font, max(0, $textX), $barHeight + 2, $text, $black);
+        $textX = (int) (($totalWidth - $textWidth) / 2);
+        imagestring($im, $font, max(0, $textX), $barHeight + 3, $text, $black);
     }
 
     return $im;
@@ -120,7 +133,7 @@ function buildEan13Image(string $code, float $scale = 1.0)
     if (strlen($digits) !== 13) {
         return null;
     }
-    $scale = max(0.5, min(3.0, $scale));
+    $scale = max(0.25, min(3.0, $scale));
     $patterns = eanDigitPatterns();
     $parity = eanFirstDigitParity($digits[0]);
     $module = max(1, (int) round(2 * $scale));
@@ -155,7 +168,7 @@ function buildEan13Image(string $code, float $scale = 1.0)
         }
         $x += $module;
     }
-    $font = 3;
+    $font = $scale < 0.7 ? 1 : ($scale < 1.1 ? 2 : 3);
     $label = $digits;
     $textX = (int) (($width - imagefontwidth($font) * strlen($label)) / 2);
     imagestring($im, $font, max(0, $textX), $barHeight + $guardExtra, $label, $black);

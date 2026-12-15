@@ -217,6 +217,33 @@ require __DIR__ . '/includes/layout_top.php';
     .page-tabs a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .page-tabs a .nav-ico { width: 15px; height: 15px; }
     .pc-table-card { margin-top: 0; }
+    .pc-table-card .barcode-thumb { width: 1%; white-space: nowrap; vertical-align: middle; }
+    .pc-table-card .barcode-thumb img {
+        display: block; height: 38px; width: auto; max-width: 150px; object-fit: contain;
+    }
+    .pc-table-card table { width: 100%; }
+    .pc-table-card th.col-actions,
+    .pc-table-card td.col-actions {
+        width: 1%;
+        white-space: nowrap;
+        padding-right: 8px;
+        vertical-align: middle;
+    }
+    .pc-table-card th.col-actions {
+        text-align: center;
+        padding-left: 8px;
+    }
+    .pc-table-card td.col-actions {
+        text-align: right;
+    }
+    .pc-table-card .row-actions {
+        display: inline-flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+    .pc-table-card .row-actions form { margin: 0; display: inline-flex; }
     .cat-section { width: 100%; }
     .cat-section .cat-form-card { max-width: 760px; width: 100%; margin-left: 3.2cm; margin-right: auto; }
     .add-panel { display: flex; flex-direction: column; margin-bottom: 20px; min-height: calc(75vh - 48px); }
@@ -297,7 +324,7 @@ require __DIR__ . '/includes/layout_top.php';
             <p style="color:var(--muted);">No categories yet.</p>
         <?php else: ?>
         <table>
-            <thead><tr><th>No.</th><th>Name</th><th>Products</th><th>Date &amp; time</th><th>User</th><?php if ($canManageProducts || !empty($canDeleteProducts)): ?><th>Actions</th><?php endif; ?></tr></thead>
+            <thead><tr><th>No.</th><th>Name</th><th>Products</th><th>Date &amp; time</th><th>User</th><?php if ($canManageProducts || !empty($canDeleteProducts)): ?><th class="col-actions">Actions</th><?php endif; ?></tr></thead>
             <tbody>
             <?php foreach ($categoryRecords as $number => $record): ?>
                 <?php
@@ -311,7 +338,8 @@ require __DIR__ . '/includes/layout_top.php';
                     <td><?= e($when) ?></td>
                     <td><?= e((string) ($record['updated_by'] ?? '')) ?></td>
                     <?php if ($canManageProducts || !empty($canDeleteProducts)): ?>
-                    <td class="actions">
+                    <td class="col-actions">
+                        <span class="row-actions">
                         <?php if ($canManageProducts): ?>
                         <a class="btn btn-outline" href="add.php?tab=categories&edit=<?= (int) $record['id'] ?>">Edit</a>
                         <?php endif; ?>
@@ -323,6 +351,7 @@ require __DIR__ . '/includes/layout_top.php';
                             <button class="btn btn-danger" type="submit" <?= $count > 0 ? 'disabled title="Remove its products first"' : '' ?>>Delete</button>
                         </form>
                         <?php endif; ?>
+                        </span>
                     </td>
                     <?php endif; ?>
                 </tr>
@@ -505,20 +534,21 @@ require __DIR__ . '/includes/layout_top.php';
             <th><?= sortLink('price', 'Sale Price', $sort, $dir, $q, $categoryFilter, $view) ?></th>
             <?php if ($view === 'value'): ?><th><?= sortLink('value', 'Shelf value', $sort, $dir, $q, $categoryFilter, $view) ?></th><?php endif; ?>
             <th><?= sortLink('quantity', 'Qty', $sort, $dir, $q, $categoryFilter, $view) ?></th>
-            <th>Actions</th>
+            <th class="col-actions">Actions</th>
         </tr>
         </thead>
         <tbody>
         <?php foreach ($catalog as $product): ?>
             <tr class="<?= $product['quantity'] <= productReorderLevel($product) ? 'low-stock' : '' ?>">
-                <td class="barcode-thumb"><img src="barcode.php?code=<?= urlencode(productBarcodeValue($product)) ?>&scale=0.4" alt="<?= e(productBarcodeValue($product)) ?>"></td>
+                <td class="barcode-thumb"><img src="barcode.php?code=<?= urlencode(productBarcodeValue($product)) ?>&scale=0.45&bar=28" alt="<?= e(productBarcodeValue($product)) ?>"></td>
                 <td><code class="code"><?= e($product['code']) ?></code></td>
                 <td><?= e($product['name']) ?></td>
                 <td><?= e($product['category']) ?></td>
                 <td>$<?= number_format($product['price'], 2) ?></td>
                 <?php if ($view === 'value'): ?><td>$<?= number_format((float) $product['price'] * (int) $product['quantity'], 2) ?></td><?php endif; ?>
                 <td class="qty"><?= e(formatStockQty($product)) ?></td>
-                <td class="actions">
+                <td class="col-actions">
+                    <span class="row-actions">
                     <a class="btn btn-outline" href="adjust_stock.php?id=<?= $product['id'] ?>">Stock</a>
                     <a class="btn btn-outline" href="print.php?id=<?= $product['id'] ?>">Print</a>
                     <?php if ($canManageProducts): ?>
@@ -530,6 +560,7 @@ require __DIR__ . '/includes/layout_top.php';
                         <button class="btn btn-danger" type="submit">Delete</button>
                     </form>
                     <?php endif; ?>
+                    </span>
                 </td>
             </tr>
         <?php endforeach; ?>
