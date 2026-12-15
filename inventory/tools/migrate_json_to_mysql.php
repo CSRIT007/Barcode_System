@@ -13,6 +13,13 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'This import can only be run from the command line.';
+    exit(1);
+}
+
 $root = dirname(__DIR__);
 require_once $root . '/includes/db_repository.php';
 

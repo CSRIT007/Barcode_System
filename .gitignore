@@ -1,0 +1,15 @@
+# Local secrets and shop data — never commit these
+inventory/includes/config.local.php
+inventory/data/*.json
+inventory/data/*.sql
+inventory/data/*.lock
+inventory/data/FIRST_ADMIN.txt
+inventory/data/backups/
+
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+.idea/
+.vscode/

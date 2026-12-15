@@ -67,8 +67,9 @@ $mysql = "C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe"   # adjust vers
 Get-Content "D:\2.year2\7. PHP (CS 216)\Barcode_System\inventory\sql\schema.sql" -Raw | & $mysql -u root
 ```
 
-3. Edit DB credentials if needed: [`inventory/includes/config.local.php`](inventory/includes/config.local.php)
-   (database `smile_barcode`; set `db_pass` in `config.local.php` to match MySQL).
+3. Copy [`inventory/includes/config.example.php`](inventory/includes/config.example.php)
+   to `inventory/includes/config.local.php` and set `db_pass` to match MySQL.
+   Do not commit `config.local.php`.
 4. Import existing JSON shop data once:
 
 ```powershell
@@ -85,8 +86,12 @@ App backups (Settings → Backup) also write a `.sql` dump when MySQL is active.
 
 ## Logging in
 
-The Inventory System requires a login. Use the shop admin account (not the
-old classroom default). Change passwords from **Users** (Admin only).
+The Inventory System requires a login. On a first-time empty database the app
+writes a one-time admin password to `inventory/data/FIRST_ADMIN.txt`. Change it
+immediately from **Password** in the top bar.
+
+The old classroom password `admin123` is rejected: if an account still uses it,
+the shop asks for a new password before any other page.
 
 Roles are **Admin** (full access) and **Staff** — Admin can grant Staff extra
 rights (Manage Products and/or View Reports & Export).
@@ -99,6 +104,7 @@ rights (Manage Products and/or View Reports & Export).
 ├── router.php          PHP built-in server router
 └── inventory/          The Inventory System app
     ├── includes/       functions.php, db.php, db_repository.php, auth.php, layout
+    │                   (config.example.php — copy to config.local.php locally)
     ├── sql/schema.sql  MySQL schema
     ├── tools/migrate_json_to_mysql.php   One-time JSON → MySQL import
     ├── data/           JSON backup / fallback storage
@@ -107,7 +113,7 @@ rights (Manage Products and/or View Reports & Export).
     ├── sale.php        Sale & Return
     ├── reports.php / report_view.php / export*.php
     ├── stocktake.php   Stock Count & Scan
-    └── login.php / logout.php
+    └── login.php / logout.php / password.php
 ```
 
 ## Notes

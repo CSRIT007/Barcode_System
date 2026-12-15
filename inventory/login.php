@@ -9,14 +9,14 @@ if (isLoggedIn()) {
 
 $error = '';
 $username = '';
-$next = $_GET['next'] ?? $_POST['next'] ?? 'index.php';
+$next = safeNextUrl($_GET['next'] ?? $_POST['next'] ?? 'index.php');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
     if (attemptLogin($username, $password)) {
-        header('Location: ' . ($next !== '' ? $next : 'index.php'));
+        header('Location: ' . $next);
         exit;
     }
     $error = isAccountDisabled($username, $password)

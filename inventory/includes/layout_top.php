@@ -360,6 +360,7 @@ $navIcon = static function (string $name): string {
     <div class="topbar-actions">
         <?php if (isLoggedIn()): ?>
             <span class="top-user">&#128100; <?= e(currentUser()) ?> (<?= e(roleLabel(currentUserRole() ?? 'staff')) ?>) · <?= e(counterName()) ?></span>
+            <a href="password.php">Password</a>
             <a href="logout.php">Log Out</a>
         <?php endif; ?>
         <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle light / dark mode">

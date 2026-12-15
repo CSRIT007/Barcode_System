@@ -234,6 +234,30 @@ function userPermissions(array $user): array
     return array_values(array_unique($out));
 }
 
+function seedFirstAdmin(): array
+{
+    $plain = bin2hex(random_bytes(8));
+    $dir = dirname(USERS_FILE);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0777, true);
+    }
+    $note = $dir . '/FIRST_ADMIN.txt';
+    file_put_contents(
+        $note,
+        "First admin login (delete this file after you change the password)\n"
+        . "username: admin\n"
+        . "password: {$plain}\n"
+    );
+    return [[
+        'id' => 1,
+        'username' => 'admin',
+        'password_hash' => password_hash($plain, PASSWORD_DEFAULT),
+        'role' => 'admin',
+        'status' => 'active',
+        'created_at' => date('Y-m-d H:i:s'),
+    ]];
+}
+
 function loadUsers(): array
 {
     if (function_exists('dbReady') && dbReady()) {
@@ -241,27 +265,12 @@ function loadUsers(): array
         if ($rows) {
             return $rows;
         }
-        $seed = [[
-            'id' => 1,
-            'username' => 'admin',
-            'password_hash' => '$2y$12$Hq9aJ.bLyVYu9ovMSwxUce4Pzl1z2wT7Vk5CtXk4wVFBW32NGhILm',
-            'role' => 'admin',
-            'status' => 'active',
-            'created_at' => date('Y-m-d H:i:s'),
-        ]];
+        $seed = seedFirstAdmin();
         saveUsers($seed);
         return $seed;
     }
     if (!file_exists(USERS_FILE)) {
-        // First run: seed admin (not the classroom default password).
-        $seed = [[
-            'id' => 1,
-            'username' => 'admin',
-            'password_hash' => '$2y$12$Hq9aJ.bLyVYu9ovMSwxUce4Pzl1z2wT7Vk5CtXk4wVFBW32NGhILm',
-            'role' => 'admin',
-            'status' => 'active',
-            'created_at' => date('Y-m-d H:i:s'),
-        ]];
+        $seed = seedFirstAdmin();
         saveUsers($seed);
         return $seed;
     }
@@ -330,6 +339,26 @@ function countActiveAdmins(array $users): int
 function userStatus(array $user): string
 {
     return $user['status'] ?? 'active';
+}
+
+function safeNextUrl(?string $next): string
+{
+    $next = trim((string) $next);
+    $next = rawurldecode($next);
+    if ($next === '') {
+        return 'index.php';
+    }
+    $next = str_replace('\\', '/', $next);
+    if (str_contains($next, '..') || str_contains($next, ':') || str_starts_with($next, '//')) {
+        return 'index.php';
+    }
+    if (str_starts_with($next, '/')) {
+        $next = basename($next);
+    }
+    if (!preg_match('/^[a-zA-Z0-9._-]+\.php(?:\?[a-zA-Z0-9._=&%-]*)?$/', $next)) {
+        return 'index.php';
+    }
+    return $next;
 }
 
 function attemptLogin(string $username, string $password): bool
@@ -440,9 +469,17 @@ function requireLogin(): void
 {
     syncSessionWithAccount();
     if (!isLoggedIn()) {
-        $next = urlencode($_SERVER['REQUEST_URI'] ?? 'index.php');
-        header('Location: login.php?next=' . $next);
+        $here = basename(parse_url($_SERVER['REQUEST_URI'] ?? 'index.php', PHP_URL_PATH) ?: 'index.php');
+        header('Location: login.php?next=' . urlencode($here !== '' ? $here : 'index.php'));
         exit;
+    }
+    if (function_exists('usingDefaultPassword') && usingDefaultPassword()) {
+        $page = basename($_SERVER['PHP_SELF'] ?? '');
+        if (!in_array($page, ['password.php', 'logout.php'], true)) {
+            flash('Set a new password. The old default password is not safe to keep.', 'error');
+            header('Location: password.php');
+            exit;
+        }
     }
 }
 

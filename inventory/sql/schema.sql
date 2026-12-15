@@ -226,17 +226,8 @@ CREATE TABLE stocktakes (
   data_json JSON NOT NULL
 ) ENGINE=InnoDB;
 
--- Seed admin if empty after schema-only install (password is not the classroom default)
-INSERT INTO users (id, username, password_hash, role, status, permissions_json, created_at)
-VALUES (
-  1,
-  'admin',
-  '$2y$12$Hq9aJ.bLyVYu9ovMSwxUce4Pzl1z2wT7Vk5CtXk4wVFBW32NGhILm',
-  'admin',
-  'active',
-  '[]',
-  NOW()
-) ON DUPLICATE KEY UPDATE username = username;
+-- Admin is created on first app visit (random password in inventory/data/FIRST_ADMIN.txt).
+-- Do not INSERT a known password hash here.
 
 INSERT INTO settings (setting_key, setting_value) VALUES
   ('tax_rate', '10'),

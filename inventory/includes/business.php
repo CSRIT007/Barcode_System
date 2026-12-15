@@ -719,9 +719,11 @@ function usingDefaultPassword(): bool
     if (!function_exists('currentUserId') || !currentUserId()) {
         return false;
     }
+    $knownDefaultHash = '$2y$12$Hq9aJ.bLyVYu9ovMSwxUce4Pzl1z2wT7Vk5CtXk4wVFBW32NGhILm';
     foreach (loadUsers() as $user) {
         if ((int) $user['id'] === (int) currentUserId()) {
-            return password_verify('admin123', (string) ($user['password_hash'] ?? ''));
+            $hash = (string) ($user['password_hash'] ?? '');
+            return $hash === $knownDefaultHash || password_verify('admin123', $hash);
         }
     }
     return false;
