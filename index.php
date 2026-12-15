@@ -1,9 +1,3 @@
-<?php
-$files = array_filter(scandir(__DIR__), function ($f) {
-    return $f !== 'index.php' && preg_match('/\.php$/i', $f);
-});
-natsort($files);
-?>
 <!doctype html>
 <html>
 <head>
@@ -15,14 +9,13 @@ natsort($files);
         document.documentElement.setAttribute('data-theme', theme);
     })();
 </script>
-<title>Barcode_System scripts</title>
+<title>Smile Barcode Inventory System</title>
 <style>
     :root { --bg: #ffffff; --text: #1f2430; --muted: #666666; --border: #e3e5e9; --icon-border: #d3d6dc; --icon-bg: #f0f1f4; }
     [data-theme="dark"] { --bg: #14161c; --text: #e7e9f0; --muted: #9a9fb0; --border: #2c3040; --icon-border: #3a3f52; --icon-bg: #1d2029; }
     body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding-bottom: 50px; background: var(--bg); color: var(--text); transition: background 0.15s ease, color 0.15s ease; }
     footer.site-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; background: var(--bg); border-top: 1px solid var(--border); color: var(--muted); text-align: center; padding: 10px 16px; font-size: 0.8rem; }
     a { color: #2f6fed; }
-    h2 { font-size: 1rem; color: var(--muted); }
     .top-row { display: flex; align-items: center; justify-content: space-between; }
     #theme-toggle { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--icon-border); background: var(--icon-bg); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
     #theme-toggle:hover { opacity: 0.85; }
@@ -31,19 +24,13 @@ natsort($files);
 </head>
 <body>
 <div class="top-row">
-    <h1>PHP scripts</h1>
+    <h1>Smile Barcode Inventory System</h1>
     <button id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle light / dark mode">
         <span id="theme-icon"></span>
     </button>
 </div>
-<p><a href="/inventory/index.php" style="font-weight:bold;">&rarr; Smile Barcode Inventory System (full app)</a></p>
+<p><a href="/inventory/index.php" style="font-weight:bold;">&rarr; Smile Barcode Inventory System</a></p>
 <p><a href="/barcode_generator.php">&rarr; Barcode Generator (single barcode)</a></p>
-<h2>Practice scripts</h2>
-<ul>
-<?php foreach ($files as $f): ?>
-    <li><a href="/<?= rawurlencode($f) ?>"><?= htmlspecialchars($f) ?></a></li>
-<?php endforeach; ?>
-</ul>
 <script>
     (function () {
         var root = document.documentElement;

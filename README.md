@@ -2,8 +2,7 @@
 
 A PHP barcode/inventory management system: product catalog with Code 39
 barcode generation, stock movement audit log, role/permission-based user
-accounts, reports, and Excel export — built on top of a set of PHP array
-practice scripts.
+accounts, reports, and Excel export.
 
 ## Requirements
 
@@ -21,8 +20,7 @@ If MySQL is unavailable, it still falls back to JSON files under
 ## Running on localhost
 
 This project ships with `router.php`, which must be passed to PHP's
-built-in server so the standalone practice scripts and the Inventory app
-both get themed correctly.
+built-in server.
 
 ### Windows (PowerShell)
 
@@ -56,7 +54,6 @@ Visit **http://127.0.0.1:8000/** in your browser. From there:
 
 - **Smile Barcode Inventory System** (the full app) → `/inventory/index.php`
 - **Barcode Generator** (single barcode, no login) → `/barcode_generator.php`
-- **Practice scripts** (the 47 numbered PHP exercises) → linked from the homepage
 
 To stop the server, close the terminal window or process running it.
 
@@ -97,10 +94,9 @@ rights (Manage Products and/or View Reports & Export).
 ## Project structure
 
 ```
-/                       Root: script list (index.php), barcode generator, shared barcode.php endpoint
-├── lib/                Shared Code 39 barcode encoder + practice-script theme wrapper
-├── router.php          PHP built-in server router (themes the practice scripts)
-├── 01_*.PHP … 23_*.PHP 47 standalone PHP array-practice exercises
+/                       Root: home (index.php), barcode generator, shared barcode.php endpoint
+├── lib/                Shared Code 39 barcode encoder
+├── router.php          PHP built-in server router
 └── inventory/          The Inventory System app
     ├── includes/       functions.php, db.php, db_repository.php, auth.php, layout
     ├── sql/schema.sql  MySQL schema

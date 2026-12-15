@@ -96,7 +96,7 @@ require __DIR__ . '/includes/layout_top.php';
     .settings-hero p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
     .settings-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; align-items: start; }
     .settings-tools {
-        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 4px;
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px;
     }
     .tool-tile {
         --accent: var(--primary);
@@ -119,11 +119,9 @@ require __DIR__ . '/includes/layout_top.php';
     .tool-tile.users { --accent: var(--primary); --accent-rgb: 47, 111, 237; }
     .tool-tile.activity { --accent: var(--accent-purple); --accent-rgb: 139, 92, 246; }
     .tool-tile.backup { --accent: var(--success-text); --accent-rgb: 26, 122, 62; }
-    .tool-tile.scripts { --accent: var(--accent-amber); --accent-rgb: 217, 119, 6; }
     [data-theme="dark"] .tool-tile.users { --accent-rgb: 90, 141, 255; }
     [data-theme="dark"] .tool-tile.activity { --accent-rgb: 167, 139, 250; }
     [data-theme="dark"] .tool-tile.backup { --accent-rgb: 127, 224, 160; }
-    [data-theme="dark"] .tool-tile.scripts { --accent-rgb: 251, 191, 36; }
     .tool-tile .badge {
         width: 36px; height: 36px; border-radius: 50%;
         background: var(--accent); color: #fff;
@@ -187,14 +185,6 @@ require __DIR__ . '/includes/layout_top.php';
                 <span>
                     <strong>Backup</strong>
                     <span class="desc">Copy the shop JSON files safely</span>
-                </span>
-                <span class="go">Open →</span>
-            </a>
-            <a class="tool-tile scripts" href="/">
-                <span class="badge"><?= $navIcon('scripts') ?></span>
-                <span>
-                    <strong>All Scripts</strong>
-                    <span class="desc">Practice PHP scripts list</span>
                 </span>
                 <span class="go">Open →</span>
             </a>

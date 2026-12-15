@@ -49,7 +49,7 @@ $text = isset($_GET['text']) ? trim($_GET['text']) : '';
         <img src="/barcode.php?text=<?= urlencode($text) ?>" alt="barcode for <?= htmlspecialchars($text) ?>">
     </div>
 <?php endif; ?>
-<a class="back" href="/">&larr; Back to script list</a>
+<a class="back" href="/inventory/index.php">&larr; Back to inventory</a>
 <script>
     (function () {
         var root = document.documentElement;
