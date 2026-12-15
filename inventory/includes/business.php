@@ -642,6 +642,32 @@ function openCashShift(float $float): string
     return '';
 }
 
+function shiftCashMovement(int $shiftId): array
+{
+    $cashSales = 0.0;
+    foreach (loadSales() as $sale) {
+        if ((int) ($sale['shift_id'] ?? 0) !== $shiftId || !empty($sale['voided'])) {
+            continue;
+        }
+        if (($sale['payment_type'] ?? '') === 'cash') {
+            $cashSales += (float) $sale['total'];
+        }
+    }
+    $cashRefunds = 0.0;
+    foreach (loadReturns() as $return) {
+        if ((int) ($return['shift_id'] ?? 0) !== $shiftId) {
+            continue;
+        }
+        if (($return['payment_type'] ?? '') === 'cash') {
+            $cashRefunds += (float) $return['refund'];
+        }
+    }
+    return [
+        'cash_sales' => round($cashSales, 2),
+        'cash_refunds' => round($cashRefunds, 2),
+    ];
+}
+
 function closeCashShift(float $counted): string
 {
     $open = openShiftForUser();
@@ -651,24 +677,9 @@ function closeCashShift(float $counted): string
     if ($counted < 0) {
         return 'Counted cash cannot be negative.';
     }
-    $cashSales = 0.0;
-    foreach (loadSales() as $sale) {
-        if ((int) ($sale['shift_id'] ?? 0) !== (int) $open['id'] || !empty($sale['voided'])) {
-            continue;
-        }
-        if (($sale['payment_type'] ?? '') === 'cash') {
-            $cashSales += (float) $sale['total'];
-        }
-    }
-    $cashRefunds = 0.0;
-    foreach (loadReturns() as $return) {
-        if ((int) ($return['shift_id'] ?? 0) !== (int) $open['id']) {
-            continue;
-        }
-        if (($return['payment_type'] ?? '') === 'cash') {
-            $cashRefunds += (float) $return['refund'];
-        }
-    }
+    $move = shiftCashMovement((int) $open['id']);
+    $cashSales = $move['cash_sales'];
+    $cashRefunds = $move['cash_refunds'];
     $expected = round((float) $open['opening_float'] + $cashSales - $cashRefunds, 2);
     $rows = loadShifts();
     foreach ($rows as $i => $shift) {

@@ -75,7 +75,7 @@
     .app-sidebar a { color: var(--header-text); text-decoration: none; }
     .app-sidebar .brand { height: 56px; display: flex; align-items: center; padding: 0 16px; flex-shrink: 0; }
     .app-sidebar .brand h1 { font-size: 1rem; line-height: 1.15; margin: 0; font-weight: 700; }
-    .app-sidebar nav { display: flex; flex-direction: column; padding-bottom: 12px; }
+    .app-sidebar nav { display: flex; flex-direction: column; padding-top: 24px; padding-bottom: 12px; }
     .app-sidebar nav a { display: flex; align-items: center; gap: 10px; padding: 10px 18px; opacity: 0.85; }
     .app-sidebar nav a:hover, .app-sidebar nav a.active { opacity: 1; background: rgba(255,255,255,0.1); }
     .app-sidebar nav a .nav-ico { width: 16px; height: 16px; flex: 0 0 16px; display: block; opacity: 0.9; }
@@ -164,7 +164,7 @@
     .actions form { display: inline-flex; margin: 0; }
     .actions .btn { padding: 5px 9px; font-size: 0.8rem; }
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
-    .toolbar input[type=text], .toolbar input[type=search], .toolbar input[type=number], .toolbar select { padding: 8px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.9rem; background: var(--surface); color: var(--text); }
+    .toolbar input[type=text], .toolbar input[type=search], .toolbar input[type=number], .toolbar input[type=date], .toolbar input[type=datetime-local], .toolbar select { padding: 8px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.9rem; background: var(--surface); color: var(--text); height: 38px; box-sizing: border-box; }
     .dash-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; margin-bottom: 16px; flex-wrap: wrap; }
     .dash-filters, .dash-actions { display: flex; align-items: center; gap: 10px; }
     .dash-filters { flex: 1 1 560px; min-width: 0; }

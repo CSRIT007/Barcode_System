@@ -107,6 +107,31 @@ require __DIR__ . '/includes/layout_top.php';
     .chart-value { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
     .chart-bar { width: 100%; max-width: 48px; background: var(--primary); border-radius: 6px 6px 0 0; min-height: 4px; }
     .chart-label { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
+    .report-filters input[type=date],
+    .report-filters select,
+    select[name=exported_by] {
+        width: 220px;
+        min-width: 220px;
+        height: 38px;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        font-size: 0.9rem;
+        background: var(--surface);
+        color: var(--text);
+    }
+    .report-filters .btn {
+        height: 38px;
+        min-height: 38px;
+        box-sizing: border-box;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        line-height: 1;
+    }
 </style>
 
 <div class="card">
@@ -150,7 +175,7 @@ require __DIR__ . '/includes/layout_top.php';
 
 <div class="card">
     <h2 style="margin-top:0;">Filters</h2>
-    <form class="toolbar" method="get" style="align-items:flex-end;">
+    <form class="toolbar report-filters" method="get" style="align-items:flex-end;">
         <div>
             <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Date From</label>
             <input type="date" name="date_from" value="<?= e($dateFrom) ?>">
@@ -185,7 +210,7 @@ require __DIR__ . '/includes/layout_top.php';
 
 <div class="card">
     <h2 style="margin-top:0;">Profit &amp; Loss</h2>
-    <form class="toolbar" method="get" action="reports.php" style="align-items:flex-end;">
+    <form class="toolbar report-filters" method="get" action="reports.php" style="align-items:flex-end;">
         <div>
             <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Date From</label>
             <input type="date" name="date_from" value="<?= e($dateFrom) ?>">

@@ -36,9 +36,15 @@ if ($tab === 'return') {
 
     $pageTitle = 'Sale & Return';
     $wideLayout = true;
+    $canEditSale = userHasPage('sale', 'edit');
     require __DIR__ . '/includes/layout_top.php';
     ?>
 <style>
+    .sr-page { max-width: 1100px; margin: 0 auto; }
+    .sr-hero { margin-bottom: 16px; }
+    .sr-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sr-hero h2 { margin: 0; font-size: 1.4rem; }
+    .sr-hero p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 64ch; }
     .page-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .page-tabs a {
         display: inline-flex; align-items: center; gap: 8px;
@@ -48,44 +54,133 @@ if ($tab === 'return') {
     }
     .page-tabs a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .page-tabs a .nav-ico { width: 15px; height: 15px; }
+    .sr-cta {
+        display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap;
+        padding: 22px; margin-bottom: 16px; border-radius: 14px; border: 1px solid var(--border);
+        background: linear-gradient(155deg, rgba(47, 111, 237, 0.14) 0%, rgba(47, 111, 237, 0.03) 55%, transparent 80%), var(--surface);
+        box-shadow: 0 10px 28px rgba(20, 22, 28, 0.06);
+    }
+    .sr-ico {
+        width: 52px; height: 52px; border-radius: 50%; flex: 0 0 52px;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--primary); color: #fff; box-shadow: 0 6px 14px rgba(47, 111, 237, 0.32);
+    }
+    .sr-ico svg { width: 24px; height: 24px; }
+    .sr-cta-copy { flex: 1 1 240px; min-width: 0; }
+    .sr-cta h3 { margin: 0 0 4px; font-size: 1.12rem; }
+    .sr-cta p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    .sr-find { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+    .sr-find input[type=text] {
+        width: 280px; height: 38px; box-sizing: border-box; padding: 8px 12px;
+        border: 1px solid var(--border-strong); border-radius: 6px; font-size: 0.95rem;
+        background: var(--surface); color: var(--text);
+    }
+    .sr-find .btn, .sr-actions .btn {
+        height: 38px; min-height: 38px; box-sizing: border-box; padding: 0 16px;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; line-height: 1;
+    }
+    .sr-card { padding: 0; overflow: hidden; border-radius: 14px; box-shadow: 0 10px 28px rgba(20, 22, 28, 0.06); }
+    .sr-invoice {
+        display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+        padding: 16px 18px; border-bottom: 1px solid var(--border);
+    }
+    .sr-invoice h3 { margin: 0 0 4px; font-size: 1.15rem; }
+    .sr-meta { color: var(--muted); font-size: 0.85rem; }
+    .sr-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .sr-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--code-bg); color: var(--text); }
+    .sr-pill.warn { background: var(--danger-bg); color: var(--danger); }
+    .sr-wh { display: flex; flex-direction: column; gap: 4px; }
+    .sr-wh label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .sr-wh select {
+        height: 38px; min-width: 160px; padding: 8px; border: 1px solid var(--border-strong);
+        border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.9rem;
+    }
+    .sr-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .sr-table th {
+        text-align: left; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+        text-transform: uppercase; color: var(--muted); background: var(--bg);
+        border-bottom: 1px solid var(--border); padding: 12px 16px; white-space: nowrap;
+    }
+    .sr-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 0.92rem; }
+    .sr-table tr:last-child td { border-bottom: none; }
+    .sr-table tbody tr:hover td { background: var(--row-hover); }
+    .sr-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sr-prod { font-weight: 650; }
+    .sr-code { margin-top: 2px; }
+    .sr-qty {
+        width: 88px; height: 38px; box-sizing: border-box; padding: 8px;
+        border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text);
+    }
+    .sr-serials { display: flex; flex-direction: column; gap: 6px; }
+    .sr-serials label { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+    .sr-actions { padding: 14px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
+    .sr-empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+    @media (max-width: 700px) {
+        .sr-find { margin-left: 0; width: 100%; }
+        .sr-find input[type=text] { width: 100%; flex: 1; }
+        .sr-find .btn { width: 100%; }
+    }
 </style>
-<div class="toolbar" style="justify-content:space-between;">
-    <a class="btn btn-outline" href="index.php">Back</a>
-    <strong>Sale &amp; Return</strong>
-    <a class="btn btn-outline" href="sales.php">Sales History</a>
-</div>
-<div class="page-tabs">
-    <a href="sale.php"><?= $navIcon('sale') ?>Sale</a>
-    <a href="sale.php?tab=return" class="active"><?= $navIcon('return') ?>Return</a>
-</div>
-<div class="card" style="max-width:820px;">
-    <h2 style="margin-top:0;">Return items</h2>
-    <p style="color:var(--muted);">Scan the barcode on the receipt, or type the invoice number. Stock goes back to the warehouse you choose.</p>
-    <form class="toolbar" method="get">
-        <input type="hidden" name="tab" value="return">
-        <input type="text" name="invoice" placeholder="Scan receipt barcode" value="<?= e($invoice) ?>" <?= $sale ? '' : 'autofocus' ?>>
-        <button class="btn btn-outline" type="submit">Find</button>
-    </form>
+<div class="sr-page">
+    <div class="sr-hero">
+        <div class="sr-hero-top">
+            <h2>Sale &amp; Return</h2>
+            <span style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a class="btn btn-outline" href="index.php">Back</a>
+                <a class="btn btn-outline" href="sales.php">Sales History</a>
+            </span>
+        </div>
+        <p>Scan the receipt barcode or type the invoice number. Returned items go back into the warehouse you choose.</p>
+    </div>
+    <div class="page-tabs">
+        <a href="sale.php"><?= $navIcon('sale') ?>Sale</a>
+        <a href="sale.php?tab=return" class="active"><?= $navIcon('return') ?>Return</a>
+    </div>
+    <div class="sr-cta">
+        <span class="sr-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>
+        </span>
+        <div class="sr-cta-copy">
+            <h3>Find a receipt</h3>
+            <p>Use the barcode on the printed receipt, or type INV… / the sale number.</p>
+        </div>
+        <form class="sr-find" method="get">
+            <input type="hidden" name="tab" value="return">
+            <input type="text" name="invoice" placeholder="Scan receipt barcode" value="<?= e($invoice) ?>" <?= $sale ? '' : 'autofocus' ?>>
+            <button class="btn btn-primary" type="submit">Find</button>
+        </form>
+    </div>
     <?php if ($error !== ''): ?><div class="errors"><?= e($error) ?></div><?php endif; ?>
     <?php if ($invoice !== '' && !$sale): ?>
-        <p>No sale matches that invoice.</p>
+        <div class="card sr-card"><div class="sr-empty">No sale matches <code class="code"><?= e($invoice) ?></code>.</div></div>
     <?php elseif ($sale): ?>
         <?php if (!empty($sale['voided'])): ?>
-            <p>This sale was voided and cannot be returned.</p>
+            <div class="card sr-card"><div class="sr-empty">This sale was voided and cannot be returned.</div></div>
         <?php else: ?>
-        <form method="post">
+        <form method="post" class="card sr-card">
             <input type="hidden" name="tab" value="return">
             <input type="hidden" name="action" value="return">
             <input type="hidden" name="invoice" value="<?= e($sale['invoice_no']) ?>">
-            <p><strong><?= e($sale['invoice_no']) ?></strong> · <?= e($sale['created_at']) ?> · <?= e(paymentTypeLabel($sale['payment_type'])) ?></p>
-            <label>Put stock back in</label>
-            <select name="warehouse">
-                <?php foreach (warehouseNames() as $name): ?>
-                    <option value="<?= e($name) ?>" <?= $name === ($sale['warehouse'] ?? 'Main') ? 'selected' : '' ?>><?= e($name) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <table>
-                <thead><tr><th>Product</th><th>Sold</th><th>Already returned</th><th>Return now</th></tr></thead>
+            <div class="sr-invoice">
+                <div>
+                    <h3><?= e($sale['invoice_no']) ?></h3>
+                    <div class="sr-meta"><?= e($sale['created_at']) ?><?= !empty($sale['customer_name']) ? ' · ' . e($sale['customer_name']) : '' ?></div>
+                    <div class="sr-pills">
+                        <span class="sr-pill"><?= e(paymentTypeLabel($sale['payment_type'] ?? '')) ?></span>
+                        <span class="sr-pill">$<?= number_format((float) ($sale['total'] ?? 0), 2) ?></span>
+                    </div>
+                </div>
+                <div class="sr-wh">
+                    <label for="return-wh">Put stock back in</label>
+                    <select id="return-wh" name="warehouse">
+                        <?php foreach (warehouseNames() as $name): ?>
+                            <option value="<?= e($name) ?>" <?= $name === ($sale['warehouse'] ?? 'Main') ? 'selected' : '' ?>><?= e($name) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <table class="sr-table">
+                <thead><tr><th>Product</th><th class="num">Sold</th><th class="num">Already returned</th><th class="num">Return now</th></tr></thead>
                 <tbody>
                 <?php foreach ($sale['items'] as $item): ?>
                     <?php
@@ -94,23 +189,32 @@ if ($tab === 'return') {
                     $openSerials = array_values(array_diff($item['serials'] ?? [], $item['returned_serials'] ?? []));
                     ?>
                     <tr>
-                        <td><?= e($item['name']) ?> <code class="code"><?= e($item['code']) ?></code></td>
-                        <td><?= (int) $item['quantity'] ?><?= e($unit) ?></td>
-                        <td><?= saleReturnedQty($item) ?><?= e($unit) ?></td>
                         <td>
+                            <div class="sr-prod"><?= e($item['name']) ?></div>
+                            <div class="sr-code"><code class="code"><?= e($item['code']) ?></code></div>
+                        </td>
+                        <td class="num"><?= (int) $item['quantity'] ?><?= e($unit) ?></td>
+                        <td class="num"><?= saleReturnedQty($item) ?><?= e($unit) ?></td>
+                        <td class="num">
                             <?php if ($openSerials): ?>
+                                <div class="sr-serials">
                                 <?php foreach ($openSerials as $serial): ?>
-                                    <label style="display:block;"><input type="checkbox" name="serials[<?= (int) $item['product_id'] ?>][]" value="<?= e($serial) ?>"> <?= e($serial) ?></label>
+                                    <label><input type="checkbox" name="serials[<?= (int) $item['product_id'] ?>][]" value="<?= e($serial) ?>"> <?= e($serial) ?></label>
                                 <?php endforeach; ?>
+                                </div>
+                            <?php elseif ($left < 1): ?>
+                                <span class="sr-pill">All back</span>
                             <?php else: ?>
-                                <input type="number" name="qty[<?= (int) $item['product_id'] ?>]" min="0" max="<?= $left ?>" value="0" style="width:80px;">
+                                <input class="sr-qty" type="number" name="qty[<?= (int) $item['product_id'] ?>]" min="0" max="<?= $left ?>" value="0">
                             <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
-            <button class="btn btn-primary" type="submit" style="margin-top:12px;">Save return</button>
+            <?php if ($canEditSale): ?>
+            <div class="sr-actions"><button class="btn btn-primary" type="submit">Save return</button></div>
+            <?php endif; ?>
         </form>
         <?php endif; ?>
     <?php endif; ?>
@@ -234,6 +338,11 @@ require __DIR__ . '/includes/layout_top.php';
 ?>
 
 <style>
+    .sr-page { margin: 0 auto; }
+    .sr-hero { margin-bottom: 16px; }
+    .sr-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sr-hero h2 { margin: 0; font-size: 1.4rem; }
+    .sr-hero p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 64ch; }
     .page-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .page-tabs a {
         display: inline-flex; align-items: center; gap: 8px;
@@ -243,60 +352,110 @@ require __DIR__ . '/includes/layout_top.php';
     }
     .page-tabs a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .page-tabs a .nav-ico { width: 15px; height: 15px; }
+    .sr-scan {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 16px 18px; margin-bottom: 16px; border-radius: 14px; border: 1px solid var(--border);
+        background: linear-gradient(155deg, rgba(26, 122, 62, 0.14) 0%, rgba(26, 122, 62, 0.03) 55%, transparent 80%), var(--surface);
+        box-shadow: 0 10px 28px rgba(20, 22, 28, 0.06);
+    }
+    .sr-scan select, .sr-scan input[type=text] {
+        height: 38px; box-sizing: border-box; padding: 8px 10px;
+        border: 1px solid var(--border-strong); border-radius: 6px;
+        background: var(--surface); color: var(--text); font-size: 0.9rem;
+    }
+    .sr-scan select { min-width: 140px; }
+    .sr-scan input[type=text] { flex: 1 1 220px; min-width: 180px; }
+    .sr-scan .btn {
+        height: 38px; min-height: 38px; box-sizing: border-box; padding: 0 16px;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; line-height: 1;
+    }
     .pos-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.7fr); gap: 16px; align-items: start; }
     @media (max-width: 980px) { .pos-grid { grid-template-columns: 1fr; } }
+    .pos-card { padding: 0; overflow: hidden; border-radius: 14px; box-shadow: 0 10px 28px rgba(20, 22, 28, 0.06); }
+    .pos-card h3 {
+        margin: 0; padding: 14px 16px; font-size: 0.95rem; border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .pos-card h3 span { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    .pos-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .pos-table th {
+        text-align: left; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+        text-transform: uppercase; color: var(--muted); background: var(--bg);
+        border-bottom: 1px solid var(--border); padding: 12px 14px; white-space: nowrap;
+    }
+    .pos-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 0.92rem; }
+    .pos-table tbody tr:last-child td { border-bottom: none; }
+    .pos-table tbody tr:hover td { background: var(--row-hover); }
+    .pos-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pos-prod { font-weight: 650; }
+    .pos-sub { color: var(--muted); font-size: 0.78rem; margin-top: 3px; }
+    .pos-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+    .pos-pay { padding: 16px 18px 18px; }
     .money-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 0.95rem; }
     .money-row.total { font-size: 1.25rem; font-weight: 700; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
     .pos-field { margin-top: 12px; }
     .pos-field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
-    .pos-field input, .pos-field select { width: 100%; padding: 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.95rem; }
-    .qty-input, .disc-input { width: 72px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
+    .pos-field input, .pos-field select { width: 100%; height: 38px; box-sizing: border-box; padding: 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.95rem; }
+    .qty-input, .disc-input { width: 72px; height: 34px; box-sizing: border-box; padding: 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
     .disc-cell { display: flex; gap: 6px; align-items: center; }
-    .disc-type { width: 64px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
+    .disc-type, .sell-unit { width: 64px; height: 34px; box-sizing: border-box; padding: 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
+    .sell-unit { width: auto; margin-top: 4px; }
+    .ua-btn {
+        box-sizing: border-box; width: 32px; height: 32px; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: none; border-radius: 50%; background: transparent; color: var(--danger);
+        cursor: pointer; line-height: 0;
+    }
+    .ua-btn svg { width: 16px; height: 16px; display: block; }
+    .ua-btn:hover { background: var(--danger-bg); }
+    .sr-empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+    .pay-go { width: 100%; margin-top: 16px; height: 42px; font-size: 1rem; }
 </style>
 
-<div class="toolbar" style="justify-content: space-between;">
-    <a class="btn btn-outline" href="index.php">Back</a>
-    <strong>Sale &amp; Return</strong>
-    <a class="btn btn-outline" href="sales.php">Sales History</a>
-</div>
+<div class="sr-page">
+    <div class="sr-hero">
+        <div class="sr-hero-top">
+            <h2>Sale &amp; Return</h2>
+            <span style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a class="btn btn-outline" href="index.php">Back</a>
+                <a class="btn btn-outline" href="sales.php">Sales History</a>
+            </span>
+        </div>
+        <p>Scan a product into the cart, then take payment. Use Return to put items back on the shelf.</p>
+    </div>
 <div class="page-tabs">
     <a href="sale.php" class="active"><?= $navIcon('sale') ?>Sale</a>
     <a href="sale.php?tab=return"><?= $navIcon('return') ?>Return</a>
 </div>
-<div class="toolbar" style="justify-content: space-between;">
-    <h2 style="margin:0;">Checkout</h2>
-</div>
 
-<div class="card">
-    <form class="toolbar" method="post" style="margin:0; flex-wrap:wrap;">
-        <input type="hidden" name="action" value="add">
-        <select name="warehouse" title="Warehouse">
-            <?php foreach (warehouseNames() as $name): ?>
-                <option value="<?= e($name) ?>" <?= $name === ($cart['warehouse'] ?? 'Main') ? 'selected' : '' ?>><?= e($name) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <select name="customer_id" title="Customer">
-            <option value="0">Walk-in</option>
-            <?php foreach (loadCustomers() as $customer): ?>
-                <?php if (!customerIsActive($customer) && (int) ($cart['customer_id'] ?? 0) !== (int) $customer['id']) { continue; } ?>
-                <option value="<?= (int) $customer['id'] ?>" <?= (int) ($cart['customer_id'] ?? 0) === (int) $customer['id'] ? 'selected' : '' ?>><?= e($customer['name']) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <input type="text" name="code" placeholder="Scan or type a barcode" autofocus style="flex:1; min-width:180px;">
-        <button class="btn btn-primary" type="submit">Add</button>
-    </form>
-</div>
+<form class="sr-scan" method="post">
+    <input type="hidden" name="action" value="add">
+    <select name="warehouse" title="Warehouse">
+        <?php foreach (warehouseNames() as $name): ?>
+            <option value="<?= e($name) ?>" <?= $name === ($cart['warehouse'] ?? 'Main') ? 'selected' : '' ?>><?= e($name) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <select name="customer_id" title="Customer">
+        <option value="0">Walk-in</option>
+        <?php foreach (loadCustomers() as $customer): ?>
+            <?php if (!customerIsActive($customer) && (int) ($cart['customer_id'] ?? 0) !== (int) $customer['id']) { continue; } ?>
+            <option value="<?= (int) $customer['id'] ?>" <?= (int) ($cart['customer_id'] ?? 0) === (int) $customer['id'] ? 'selected' : '' ?>><?= e($customer['name']) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <input type="text" name="code" placeholder="Scan or type a barcode" autofocus>
+    <button class="btn btn-primary" type="submit">Add</button>
+</form>
 
 <?php if (!$cart['items']): ?>
-    <div class="card"><p style="margin:0; color:var(--muted);">The cart is empty. Scan a product code such as PRD000001.</p></div>
+    <div class="card pos-card"><div class="sr-empty">The cart is empty. Scan a product code such as PRD000001.</div></div>
 <?php else: ?>
 <form method="post" id="cart-form">
 <div class="pos-grid">
-    <div class="card">
-        <table>
+    <div class="card pos-card">
+        <h3>Cart <span><?= count($cart['items']) ?> item<?= count($cart['items']) === 1 ? '' : 's' ?></span></h3>
+        <table class="pos-table">
             <thead>
-            <tr><th>Code</th><th>Product</th><th>Price</th><th>Qty</th><th>Discount</th><th>Line</th><th></th></tr>
+            <tr><th>Code</th><th>Product</th><th class="num">Price</th><th>Qty</th><th>Discount</th><th class="num">Line</th><th></th></tr>
             </thead>
             <tbody>
             <?php foreach ($cart['items'] as $item): ?>
@@ -312,10 +471,10 @@ require __DIR__ . '/includes/layout_top.php';
                 <tr data-price="<?= e((string) $item['price']) ?>" data-piece-price="<?= e((string) $piecePrice) ?>" data-box-price="<?= e((string) $boxUnitPrice) ?>">
                     <td><code class="code"><?= e($item['code']) ?></code></td>
                     <td>
-                        <?= e($item['name']) ?>
-                        <div style="color:var(--muted); font-size:0.8rem;"><?= productWarehouseQty(findProductById($products, (int) $item['product_id']) ?? ['quantity' => 0], (string) ($cart['warehouse'] ?? 'Main')) ?> on hand in <?= e((string) ($cart['warehouse'] ?? 'Main')) ?></div>
+                        <div class="pos-prod"><?= e($item['name']) ?></div>
+                        <div class="pos-sub"><?= productWarehouseQty(findProductById($products, (int) $item['product_id']) ?? ['quantity' => 0], (string) ($cart['warehouse'] ?? 'Main')) ?> on hand in <?= e((string) ($cart['warehouse'] ?? 'Main')) ?></div>
                     </td>
-                    <td class="unit-price">$<?= number_format($item['price'], 2) ?></td>
+                    <td class="unit-price num">$<?= number_format($item['price'], 2) ?></td>
                     <td>
                         <?php
                         $perBox = $lineProduct ? piecesPerBox($lineProduct) : 0;
@@ -346,20 +505,25 @@ require __DIR__ . '/includes/layout_top.php';
                             </select>
                         </div>
                     </td>
-                    <td class="line-total">$<?= number_format($line - lineDiscountAmount($item), 2) ?></td>
-                    <td><button class="btn btn-danger" type="submit" name="remove_id" value="<?= $pid ?>">Remove</button></td>
+                    <td class="line-total num">$<?= number_format($line - lineDiscountAmount($item), 2) ?></td>
+                    <td>
+                        <button class="ua-btn" type="submit" name="remove_id" value="<?= $pid ?>" title="Remove" aria-label="Remove">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                        </button>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
-        <div class="toolbar" style="margin:16px 0 0;">
+        <div class="pos-foot">
             <button class="btn btn-outline" type="submit" name="action" value="update">Update Cart</button>
             <button class="btn btn-outline" type="submit" name="action" value="clear">Clear</button>
         </div>
     </div>
 
-    <div class="card">
-        <h2 style="margin-top:0;">Payment</h2>
+    <div class="card pos-card">
+        <h3>Payment</h3>
+        <div class="pos-pay">
         <div class="pos-field">
             <label>Warehouse</label>
             <select name="warehouse">
@@ -413,11 +577,13 @@ require __DIR__ . '/includes/layout_top.php';
         <div class="money-row total"><span>Total</span><span id="grand-total">$<?= number_format($totals['total'], 2) ?></span></div>
         <div class="money-row" id="change-row"><span>Change</span><strong id="change-due">$0.00</strong></div>
 
-        <button class="btn btn-primary" type="submit" name="action" value="checkout" style="width:100%; margin-top:16px;">Complete Sale</button>
+        <button class="btn btn-primary pay-go" type="submit" name="action" value="checkout">Complete Sale</button>
+        </div>
     </div>
 </div>
 </form>
 <?php endif; ?>
+</div>
 
 <script>
 (function () {
