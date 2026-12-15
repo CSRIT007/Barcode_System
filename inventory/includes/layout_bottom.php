@@ -129,6 +129,7 @@
         });
     })();
 </script>
+<?= csrfFormScript() ?>
 <footer class="site-footer">&copy; <?= date('Y') ?> All rights reserved. Designed by Mr. Chea Saroeurn | Tel: +855 98 944 686</footer>
 </body>
 </html>

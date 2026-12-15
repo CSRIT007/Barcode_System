@@ -361,6 +361,94 @@ function safeNextUrl(?string $next): string
     return $next;
 }
 
+function loginAttemptsFile(): string
+{
+    return localDataDir() . '/login_attempts.json';
+}
+
+function loginClientKey(): string
+{
+    return (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+}
+
+function loadLoginAttempts(): array
+{
+    $file = loginAttemptsFile();
+    if (!is_file($file)) {
+        return [];
+    }
+    $data = json_decode((string) file_get_contents($file), true);
+    return is_array($data) ? $data : [];
+}
+
+function saveLoginAttempts(array $attempts): void
+{
+    $dir = dirname(loginAttemptsFile());
+    if (!is_dir($dir)) {
+        mkdir($dir, 0777, true);
+    }
+    file_put_contents(loginAttemptsFile(), json_encode($attempts, JSON_PRETTY_PRINT), LOCK_EX);
+}
+
+function loginLockSeconds(): int
+{
+    return 15 * 60;
+}
+
+function loginMaxFails(): int
+{
+    return 5;
+}
+
+function loginLockMessage(array $row): string
+{
+    $wait = max(1, (int) ceil((($row['until'] ?? 0) - time()) / 60));
+    return 'Too many failed logins. Try again in ' . $wait . ' minute' . ($wait === 1 ? '' : 's') . '.';
+}
+
+function loginIsLocked(?string &$message = null): bool
+{
+    $attempts = loadLoginAttempts();
+    $row = $attempts[loginClientKey()] ?? null;
+    if (!is_array($row)) {
+        return false;
+    }
+    $until = (int) ($row['until'] ?? 0);
+    if ($until > time()) {
+        $message = loginLockMessage($row);
+        return true;
+    }
+    return false;
+}
+
+function recordLoginFailure(): ?string
+{
+    $attempts = loadLoginAttempts();
+    $key = loginClientKey();
+    $row = $attempts[$key] ?? ['fails' => 0, 'until' => 0];
+    if ((int) ($row['until'] ?? 0) <= time() && (int) ($row['fails'] ?? 0) >= loginMaxFails()) {
+        $row['fails'] = 0;
+    }
+    $row['fails'] = (int) ($row['fails'] ?? 0) + 1;
+    $row['last'] = time();
+    if ($row['fails'] >= loginMaxFails()) {
+        $row['until'] = time() + loginLockSeconds();
+        $attempts[$key] = $row;
+        saveLoginAttempts($attempts);
+        return loginLockMessage($row);
+    }
+    $attempts[$key] = $row;
+    saveLoginAttempts($attempts);
+    return null;
+}
+
+function clearLoginFailures(): void
+{
+    $attempts = loadLoginAttempts();
+    unset($attempts[loginClientKey()]);
+    saveLoginAttempts($attempts);
+}
+
 function attemptLogin(string $username, string $password): bool
 {
     $user = findUserByUsername(loadUsers(), $username);

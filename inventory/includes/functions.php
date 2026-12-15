@@ -2,6 +2,12 @@
 date_default_timezone_set('Asia/Phnom_Penh');
 
 if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
@@ -690,6 +696,51 @@ function e(string $value): string
     return htmlspecialchars($value, ENT_QUOTES);
 }
 
+function csrfToken(): string
+{
+    if (empty($_SESSION['_csrf']) || !is_string($_SESSION['_csrf'])) {
+        $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['_csrf'];
+}
+
+function csrfField(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(csrfToken()) . '">';
+}
+
+function csrfValid(): bool
+{
+    $sent = (string) ($_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $want = (string) ($_SESSION['_csrf'] ?? '');
+    return $want !== '' && hash_equals($want, $sent);
+}
+
+function enforceCsrf(): void
+{
+    if (PHP_SAPI === 'cli') {
+        return;
+    }
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+        return;
+    }
+    if (csrfValid()) {
+        return;
+    }
+    flash('This form expired. Please try again.', 'error');
+    $page = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
+    if ($page === '' || !preg_match('/^[a-zA-Z0-9._-]+\.php$/', $page)) {
+        $page = 'index.php';
+    }
+    header('Location: ' . $page);
+    exit;
+}
+
+function csrfFormScript(): string
+{
+    return '<script>(function(){var t=' . json_encode(csrfToken()) . ';document.querySelectorAll("form").forEach(function(f){var m=(f.getAttribute("method")||"get").toLowerCase();if(m!=="post")return;if(f.querySelector(\'input[name="_csrf"]\'))return;var i=document.createElement("input");i.type="hidden";i.name="_csrf";i.value=t;f.appendChild(i);});})();</script>';
+}
+
 define('SALES_FILE', dataDir() . '/sales.json');
 define('SETTINGS_FILE', dataDir() . '/settings.json');
 
@@ -1034,6 +1085,11 @@ function completeSale(array &$products, array &$movements, array &$sales, array 
             $inside = false;
         }
     }
+    $errors = validateSale($cart, $products);
+    if ($errors) {
+        throw new RuntimeException(implode(' ', $errors));
+    }
+
     $totals = saleTotals($cart);
     $totalCents = moneyCents($totals['total']);
     $paidCents = ($cart['payment_type'] ?? 'cash') === 'cash'
@@ -1067,7 +1123,10 @@ function completeSale(array &$products, array &$movements, array &$sales, array 
             'discount_amount' => $lineDiscount,
             'serials' => $serials,
         ];
-        adjustStock($products, $movements, (int) $item['product_id'], -$pieces, 'sale', 'Sale ' . $invoice, (string) ($cart['warehouse'] ?? 'Main'));
+        $updated = adjustStock($products, $movements, (int) $item['product_id'], -$pieces, 'sale', 'Sale ' . $invoice, (string) ($cart['warehouse'] ?? 'Main'));
+        if ($updated === null) {
+            throw new RuntimeException('Stock changed before checkout. The sale was not saved.');
+        }
         if ($serials && function_exists('markSerialsSold')) {
             markSerialsSold($serials, $id);
         }
@@ -1915,3 +1974,5 @@ function importProducts(string $path, string $filename): array
 
 require_once __DIR__ . '/business.php';
 require_once __DIR__ . '/access_ui.php';
+
+enforceCsrf();

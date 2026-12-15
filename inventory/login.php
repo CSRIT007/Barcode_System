@@ -10,18 +10,23 @@ if (isLoggedIn()) {
 $error = '';
 $username = '';
 $next = safeNextUrl($_GET['next'] ?? $_POST['next'] ?? 'index.php');
+$locked = loginIsLocked($error);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (!$locked && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
     if (attemptLogin($username, $password)) {
+        clearLoginFailures();
         header('Location: ' . $next);
         exit;
     }
-    $error = isAccountDisabled($username, $password)
-        ? 'This account has been disabled. Contact an administrator.'
-        : 'Invalid username or password.';
+    $lockError = recordLoginFailure();
+    $error = $lockError !== null
+        ? $lockError
+        : (isAccountDisabled($username, $password)
+            ? 'This account has been disabled. Contact an administrator.'
+            : 'Invalid username or password.');
 }
 
 $flash = getFlash();
@@ -72,19 +77,20 @@ $flash = getFlash();
     <h1>Welcome to <em style="font-style:italic;">Smile Barcode Inventory System</em></h1>
 
     <?php if ($flash): ?>
-        <div class="flash-success"><?= e($flash['message']) ?></div>
+        <div class="<?= ($flash['type'] ?? '') === 'error' ? 'error' : 'flash-success' ?>"><?= e($flash['message']) ?></div>
     <?php endif; ?>
     <?php if ($error): ?>
         <div class="error"><?= e($error) ?></div>
     <?php endif; ?>
 
     <form method="post">
+        <?= csrfField() ?>
         <input type="hidden" name="next" value="<?= e($next) ?>">
         <label for="username">Username</label>
-        <input type="text" id="username" name="username" value="<?= e($username) ?>" autofocus required>
+        <input type="text" id="username" name="username" value="<?= e($username) ?>" autofocus required <?= !empty($locked) ? 'disabled' : '' ?>>
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" required>
-        <button class="submit" type="submit">Log In</button>
+        <input type="password" id="password" name="password" required <?= !empty($locked) ? 'disabled' : '' ?>>
+        <button class="submit" type="submit" <?= !empty($locked) ? 'disabled' : '' ?>>Log In</button>
     </form>
     <p class="hint">Ask an administrator if you need an account.</p>
 </div>
@@ -108,6 +114,7 @@ $flash = getFlash();
         });
     })();
 </script>
+<?= csrfFormScript() ?>
 <footer class="site-footer">&copy; <?= date('Y') ?> All rights reserved. Designed by Mr. Chea Saroeurn | Tel: +855 98 944 686</footer>
 </body>
 </html>

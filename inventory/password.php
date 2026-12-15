@@ -73,6 +73,7 @@ require __DIR__ . '/includes/layout_top.php';
     <?php endif; ?>
 
     <form class="stack" method="post" autocomplete="off">
+        <?= csrfField() ?>
         <div class="user-meta">
             <div>
                 <label for="current_password">Current password</label>

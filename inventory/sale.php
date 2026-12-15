@@ -315,7 +315,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $movements = loadMovements();
         $sales = loadSales();
-        $sale = completeSale($products, $movements, $sales, $cart);
+        try {
+            $sale = completeSale($products, $movements, $sales, $cart);
+        } catch (RuntimeException $e) {
+            saveSaleCart($cart);
+            flash($e->getMessage(), 'error');
+            header('Location: sale.php');
+            exit;
+        }
         saveSaleCart(emptySaleCart((float) $sale['tax_rate']));
         header('Location: receipt.php?id=' . $sale['id']);
         exit;
