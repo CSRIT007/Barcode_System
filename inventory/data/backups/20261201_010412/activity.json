@@ -1,0 +1,194 @@
+[
+    {
+        "id": 8,
+        "created_at": "2026-10-25 23:00:28",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "expense",
+        "detail": "Rent $500.00 on 2026-10-25 (Monthly rent shop October 2026)"
+    },
+    {
+        "id": 7,
+        "created_at": "2026-10-25 22:54:57",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Ballpoint Pen +10 in in Main (new stock)"
+    },
+    {
+        "id": 6,
+        "created_at": "2026-10-25 22:39:59",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Test Widget +10 in in Main"
+    },
+    {
+        "id": 5,
+        "created_at": "2026-10-25 22:37:59",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Test Widget -3 sale in Main (Sale INV000013)"
+    },
+    {
+        "id": 4,
+        "created_at": "2026-10-25 22:22:31",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "iPhone 16 ProMax +1 return in Main (Return INV000012)"
+    },
+    {
+        "id": 3,
+        "created_at": "2026-10-25 22:17:42",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "iPhone 16 ProMax -1 sale in Main (Sale INV000012)"
+    },
+    {
+        "id": 2,
+        "created_at": "2026-10-25 22:06:13",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Wireless Mouse -3 sale in Main (Sale INV000011)"
+    },
+    {
+        "id": 1,
+        "created_at": "2026-10-25 09:35:31",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "supplier",
+        "detail": "Added supplier Grand One Park"
+    },
+    {
+        "id": 9,
+        "created_at": "2026-10-25 23:06:28",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "expense",
+        "detail": "Electricity $100.00 on 2026-10-25 23:05:00 (Monthly electricity Oct, 2026)"
+    },
+    {
+        "id": 10,
+        "created_at": "2026-10-25 23:08:56",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "iPhone 16 ProMax -2 sale in Main (Sale INV000014)"
+    },
+    {
+        "id": 11,
+        "created_at": "2026-10-25 23:24:54",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Test Widget -1 sale in Main (Sale INV000015)"
+    },
+    {
+        "id": 12,
+        "created_at": "2026-10-25 23:29:47",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Test Widget -1 sale in Main (Sale INV000016)"
+    },
+    {
+        "id": 13,
+        "created_at": "2026-10-25 23:32:54",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Mechanical Keyboard +15 in in Main"
+    },
+    {
+        "id": 14,
+        "created_at": "2026-10-25 23:34:17",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "price",
+        "detail": "iPhone 17 ProMax purchase price $0.00 to $1,700.00"
+    },
+    {
+        "id": 15,
+        "created_at": "2026-10-25 23:35:23",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "price",
+        "detail": "iPhone 16 ProMax purchase price $0.00 to $800.00"
+    },
+    {
+        "id": 16,
+        "created_at": "2026-10-25 23:35:50",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "price",
+        "detail": "iPhone 17 ProMax purchase price $1,700.00 to $1,500.00"
+    },
+    {
+        "id": 17,
+        "created_at": "2026-10-25 23:39:36",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "iPhone 16 ProMax -1 sale in Main (Sale INV000017)"
+    },
+    {
+        "id": 18,
+        "created_at": "2026-10-25 23:39:36",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Movement Test Item -1 sale in Main (Sale INV000017)"
+    },
+    {
+        "id": 19,
+        "created_at": "2026-10-25 23:47:43",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "supplier",
+        "detail": "Added supplier Samsung Electronics"
+    },
+    {
+        "id": 20,
+        "created_at": "2026-10-26 22:12:19",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Test Widget -2 sale in Main (Sale INV000018)"
+    },
+    {
+        "id": 21,
+        "created_at": "2026-10-26 22:32:11",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Samsung Galaxy Note 27 -1 sale in Main (Sale INV000019)"
+    },
+    {
+        "id": 22,
+        "created_at": "2026-11-07 13:13:46",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Mechanical Keyboard -2 sale in Main (Sale INV000020)"
+    },
+    {
+        "id": 23,
+        "created_at": "2026-11-07 16:09:00",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "iPhone 16 ProMax -1 sale in Main (Sale INV000021)"
+    },
+    {
+        "id": 24,
+        "created_at": "2026-11-07 17:32:53",
+        "user": "admin",
+        "counter": "Counter 1",
+        "action": "stock",
+        "detail": "Test Widget +3 in in Main"
+    }
+]

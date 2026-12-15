@@ -1,0 +1,22 @@
+[
+    {
+        "id": 1,
+        "spent_on": "2026-10-25",
+        "category": "Rent",
+        "amount": 500,
+        "note": "Monthly rent shop October 2026",
+        "created_at": "2026-10-25 23:00:28",
+        "user": "admin",
+        "counter": "Counter 1"
+    },
+    {
+        "id": 2,
+        "spent_on": "2026-10-25 23:05:00",
+        "category": "Electricity",
+        "amount": 100,
+        "note": "Monthly electricity Oct, 2026",
+        "created_at": "2026-10-25 23:06:28",
+        "user": "admin",
+        "counter": "Counter 1"
+    }
+]

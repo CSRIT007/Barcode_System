@@ -1,0 +1,28 @@
+[
+    {
+        "id": 1,
+        "username": "admin",
+        "password_hash": "$2y$12$Hq9aJ.bLyVYu9ovMSwxUce4Pzl1z2wT7Vk5CtXk4wVFBW32NGhILm",
+        "role": "admin",
+        "created_at": "2026-09-13 06:30:10",
+        "permissions": []
+    },
+    {
+        "id": 2,
+        "username": "warehouse1",
+        "password_hash": "$2y$12$YROkNw4/UBAfga73HRGIq..lHOhPXa.z1HtXI5W1Pz4BNxnFN1NSm",
+        "role": "staff",
+        "created_at": "2026-09-13 06:30:17",
+        "status": "active"
+    },
+    {
+        "id": 3,
+        "username": "dara",
+        "password_hash": "$2y$12$NKMxikdiQd2onuoFxSwJRugDuCxjL53QOKwItz53goonG0FE5TryS",
+        "role": "staff",
+        "created_at": "2026-09-13 06:42:06",
+        "permissions": [
+            "manage_products"
+        ]
+    }
+]
