@@ -81,6 +81,46 @@
     .app-sidebar nav a .nav-ico { width: 16px; height: 16px; flex: 0 0 16px; display: block; opacity: 0.9; }
     .app-sidebar nav a.active .nav-ico { opacity: 1; }
     .app-topbar { position: fixed; top: 0; left: 230px; right: 0; height: 56px; z-index: 180; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 24px; background: var(--header-bg); color: var(--header-text); transition: left 0.2s ease; }
+    .topbar-search {
+        position: relative; width: 240px; flex: 0 0 240px; margin-right: 3.5cm; z-index: 2;
+    }
+    .topbar-search form { margin: 0; position: relative; display: block; width: 100%; }
+    .topbar-search input[type=search] {
+        width: 100%; height: 36px; box-sizing: border-box;
+        padding: 0 14px 0 38px; border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.22);
+        background: rgba(255,255,255,0.1); color: var(--header-text);
+        font-size: 0.88rem; outline: none;
+    }
+    .topbar-search input[type=search]::placeholder { color: rgba(255,255,255,0.55); }
+    .topbar-search input[type=search]:focus {
+        background: rgba(255,255,255,0.16);
+        border-color: rgba(255,255,255,0.4);
+    }
+    .topbar-search button {
+        position: absolute; left: 4px; top: 50%; transform: translateY(-50%);
+        width: 30px; height: 30px; padding: 0; border: none; background: transparent;
+        color: rgba(255,255,255,0.75); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .topbar-search button svg { width: 16px; height: 16px; display: block; }
+    .topbar-suggest {
+        display: none; position: absolute; top: calc(100% + 8px); right: 0; left: auto;
+        width: 340px; max-height: 380px; overflow-y: auto; z-index: 320;
+        background: var(--surface); color: var(--text);
+        border: 1px solid var(--border); border-radius: 10px;
+        box-shadow: 0 14px 32px rgba(20, 22, 28, 0.18);
+    }
+    .topbar-suggest.open { display: block; }
+    .app-topbar .topbar-suggest a {
+        display: block; padding: 9px 12px; text-decoration: none; color: var(--text);
+        border-bottom: 1px solid var(--border); opacity: 1;
+    }
+    .app-topbar .topbar-suggest a:last-child { border-bottom: none; }
+    .app-topbar .topbar-suggest a:hover, .app-topbar .topbar-suggest a.active { background: var(--row-hover); text-decoration: none; }
+    .topbar-suggest .sg-group { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .topbar-suggest .sg-title { font-size: 0.88rem; font-weight: 650; margin-top: 1px; }
+    .topbar-suggest .sg-hint { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+    .topbar-suggest .sg-empty { padding: 12px; font-size: 0.84rem; color: var(--muted); }
     .top-brand { margin: 0; font-size: 1.05rem; font-weight: 700; font-style: italic; white-space: nowrap; color: var(--header-text); text-decoration: none; opacity: 1; display: inline-flex; align-items: center; gap: 8px; max-width: min(52vw, 420px); overflow: hidden; text-overflow: ellipsis; }
     .top-brand img { height: 30px; width: auto; display: block; border-radius: 50%; background: #fff; flex: 0 0 auto; }
     .top-brand:hover { text-decoration: none; opacity: 1; }
@@ -99,7 +139,7 @@
     main { max-width: 1000px; margin: 24px auto; padding: 0 20px 70px; }
     main.wide { max-width: 1400px; padding: 0 32px 70px; }
     main.full { max-width: none; padding: 0 28px 70px; }
-    footer.site-footer { position: fixed; left: 230px; right: 0; bottom: 0; z-index: 200; background: var(--header-bg); color: var(--header-text); text-align: center; padding: 10px 16px; font-size: 0.8rem; opacity: 0.9; transition: left 0.2s ease; }
+    footer.site-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; background: var(--header-bg); color: var(--header-text); text-align: center; padding: 12px 16px; font-size: 0.8rem; opacity: 1; }
     .app-sidebar { transition: transform 0.2s ease; }
     html.nav-collapsed .app-sidebar { transform: translateX(-100%); }
     html.nav-collapsed .app-topbar { left: 0; }
@@ -129,6 +169,7 @@
         main, main.wide, main.full { padding: 0 14px 80px; }
         .top-user { display: none; }
         .top-brand { max-width: min(58vw, 280px); }
+        .topbar-search { width: 150px; flex-basis: 150px; }
         .brand-text { display: none; }
         .dash-filters,
         .dash-actions { flex: 1 1 100%; flex-wrap: wrap; width: 100%; margin-left: 0; justify-content: flex-start; }
@@ -305,6 +346,17 @@ $navIcon = static function (string $name): string {
         </button>
         <a class="top-brand" href="index.php"><img src="assets/logo.png" alt="Smile"><span class="brand-text">Smile Barcode Inventory System</span></a>
     </div>
+    <?php if (isLoggedIn()): ?>
+    <div class="topbar-search">
+        <form action="search.php" method="get" role="search" id="top-search-form">
+            <button type="submit" aria-label="Search" title="Search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+            </button>
+            <input id="top-search-q" type="search" name="q" placeholder="Search products, invoices…" value="<?= e(trim((string) ($_GET['q'] ?? ''))) ?>" autocomplete="off">
+        </form>
+        <div class="topbar-suggest" id="top-search-suggest" hidden></div>
+    </div>
+    <?php endif; ?>
     <div class="topbar-actions">
         <?php if (isLoggedIn()): ?>
             <span class="top-user">&#128100; <?= e(currentUser()) ?> (<?= e(roleLabel(currentUserRole() ?? 'staff')) ?>) · <?= e(counterName()) ?></span>

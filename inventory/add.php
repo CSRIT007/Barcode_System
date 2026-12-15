@@ -202,7 +202,12 @@ require __DIR__ . '/includes/layout_top.php';
 ?>
 
 <style>
-    .page-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pc-top {
+        display: flex; justify-content: space-between; align-items: flex-end;
+        gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .pc-title { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .page-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; }
     .page-tabs a {
         display: inline-flex; align-items: center; gap: 8px;
         padding: 9px 14px; border-radius: 999px; text-decoration: none;
@@ -211,6 +216,9 @@ require __DIR__ . '/includes/layout_top.php';
     }
     .page-tabs a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .page-tabs a .nav-ico { width: 15px; height: 15px; }
+    .pc-table-card { margin-top: 0; }
+    .cat-section { width: 100%; }
+    .cat-section .cat-form-card { max-width: 760px; width: 100%; margin-left: 3.2cm; margin-right: auto; }
     .add-panel { display: flex; flex-direction: column; margin-bottom: 20px; min-height: calc(75vh - 48px); }
     .add-panel.is-closed { display: none; }
     .add-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
@@ -239,19 +247,21 @@ require __DIR__ . '/includes/layout_top.php';
     }
 </style>
 
-<div class="toolbar" style="justify-content:space-between;">
-    <a class="btn btn-outline" href="index.php">Back</a>
-    <strong><?= e($tab === 'categories' || $view === '' ? 'Products & Categories' : $listTitle) ?></strong>
-</div>
-
-<div class="page-tabs">
-    <a href="add.php" class="<?= $tab === 'products' ? 'active' : '' ?>"><?= $navIcon('product') ?>Products</a>
-    <a href="add.php?tab=categories" class="<?= $tab === 'categories' ? 'active' : '' ?>"><?= $navIcon('categories') ?>Categories</a>
+<div class="pc-top">
+    <div class="page-tabs">
+        <a href="add.php" class="<?= $tab === 'products' ? 'active' : '' ?>"><?= $navIcon('product') ?>Products</a>
+        <a href="add.php?tab=categories" class="<?= $tab === 'categories' ? 'active' : '' ?>"><?= $navIcon('categories') ?>Categories</a>
+    </div>
+    <div class="pc-title">
+        <strong><?= e($tab === 'categories' || $view === '' ? 'Products & Categories' : $listTitle) ?></strong>
+        <a class="btn btn-outline" href="index.php">Back</a>
+    </div>
 </div>
 
 <?php if ($tab === 'categories'): ?>
+<div class="cat-section">
     <?php if ($canManageProducts): ?>
-    <div class="card" style="max-width:760px;">
+    <div class="card cat-form-card">
         <h2 style="margin-top:0;"><?= $editingCategory ? 'Edit Category' : 'Add Category' ?></h2>
         <p style="color:var(--muted);">Categories appear in the product form and on the dashboard chart.</p>
         <?php if ($categoryErrors): ?>
@@ -281,13 +291,13 @@ require __DIR__ . '/includes/layout_top.php';
     </div>
     <?php endif; ?>
 
-    <div class="card" style="max-width:760px;">
+    <div class="card pc-table-card">
         <h2 style="margin-top:0;">Categories</h2>
         <?php if (!$categoryRecords): ?>
             <p style="color:var(--muted);">No categories yet.</p>
         <?php else: ?>
         <table>
-            <thead><tr><th>No.</th><th>Name</th><th>Products</th><th>Date &amp; time</th><th>User</th><?php if ($canManageProducts || !empty($canDeleteProducts)): ?><th></th><?php endif; ?></tr></thead>
+            <thead><tr><th>No.</th><th>Name</th><th>Products</th><th>Date &amp; time</th><th>User</th><?php if ($canManageProducts || !empty($canDeleteProducts)): ?><th>Actions</th><?php endif; ?></tr></thead>
             <tbody>
             <?php foreach ($categoryRecords as $number => $record): ?>
                 <?php
@@ -321,6 +331,7 @@ require __DIR__ . '/includes/layout_top.php';
         </table>
         <?php endif; ?>
     </div>
+</div>
 <?php else: ?>
 <?php $addFormOpen = $errors !== []; ?>
 
@@ -442,7 +453,7 @@ require __DIR__ . '/includes/layout_top.php';
 </div>
 <?php endif; ?>
 
-<div class="card">
+<div class="card pc-table-card">
     <div class="toolbar" style="justify-content:space-between;">
         <h2 style="margin:0;"><?= e($listTitle) ?></h2>
         <?php if ($canManageProducts): ?>

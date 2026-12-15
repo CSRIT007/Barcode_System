@@ -381,11 +381,83 @@ function searchProducts(array $products, string $term): array
         return $products;
     }
     return array_values(array_filter($products, function ($product) use ($term) {
-        return stripos($product['name'], $term) !== false
-            || stripos($product['category'], $term) !== false
-            || stripos($product['code'], $term) !== false
-            || stripos((string) ($product['retail_barcode'] ?? ''), $term) !== false;
+        $blob = implode(' ', [
+            (string) ($product['name'] ?? ''),
+            (string) ($product['category'] ?? ''),
+            (string) ($product['code'] ?? ''),
+            (string) ($product['retail_barcode'] ?? ''),
+            (string) ($product['model'] ?? ''),
+            (string) ($product['supplier'] ?? ''),
+            productBarcodeValue($product),
+        ]);
+        return stripos($blob, $term) !== false;
     }));
+}
+
+function globalSearch(string $term, int $limit = 12): array
+{
+    $term = trim($term);
+    $out = ['products' => [], 'sales' => [], 'customers' => []];
+    if ($term === '') {
+        return $out;
+    }
+    $limit = max(1, $limit);
+
+    if (!function_exists('canViewPage') || canViewPage('products')) {
+        foreach (searchProducts(loadProducts(), $term) as $product) {
+            $out['products'][] = $product;
+            if (count($out['products']) >= $limit) {
+                break;
+            }
+        }
+    }
+
+    if (!function_exists('canViewPage') || canViewPage('sale')) {
+        $sales = loadSales();
+        usort($sales, function ($a, $b) {
+            return strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));
+        });
+        foreach ($sales as $sale) {
+            $hit = stripos((string) ($sale['invoice_no'] ?? ''), $term) !== false
+                || stripos((string) ($sale['user'] ?? ''), $term) !== false
+                || stripos((string) ($sale['customer_name'] ?? ''), $term) !== false;
+            if (!$hit) {
+                foreach ($sale['items'] ?? [] as $item) {
+                    if (stripos((string) ($item['name'] ?? ''), $term) !== false
+                        || stripos((string) ($item['code'] ?? ''), $term) !== false) {
+                        $hit = true;
+                        break;
+                    }
+                }
+            }
+            if ($hit) {
+                $out['sales'][] = $sale;
+            }
+            if (count($out['sales']) >= $limit) {
+                break;
+            }
+        }
+    }
+
+    if (!function_exists('canViewPage') || canViewPage('customers')) {
+        $needle = strtolower($term);
+        foreach (loadCustomers() as $customer) {
+            $hay = strtolower(implode(' ', [
+                (string) ($customer['name'] ?? ''),
+                (string) ($customer['phone'] ?? ''),
+                (string) ($customer['address'] ?? ''),
+                (string) ($customer['id'] ?? ''),
+            ]));
+            if (strpos($hay, $needle) !== false) {
+                $out['customers'][] = $customer;
+            }
+            if (count($out['customers']) >= $limit) {
+                break;
+            }
+        }
+    }
+
+    return $out;
 }
 
 function filterByCategory(array $products, string $category): array
