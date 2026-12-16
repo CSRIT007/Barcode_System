@@ -374,6 +374,9 @@ $navIcon = static function (string $name): string {
         <?php if (canViewPage('dashboard')): ?>
         <a href="index.php"<?= $navPage === 'index.php' ? ' class="active"' : '' ?>><?= $navIcon('dashboard') ?>Dashboard</a>
         <?php endif; ?>
+        <?php if (canViewPage('sale')): ?>
+        <a href="sale.php"<?= in_array($navPage, ['sale.php', 'return.php'], true) ? ' class="active"' : '' ?>><?= $navIcon('sale') ?>Sale &amp; Return</a>
+        <?php endif; ?>
         <?php if (canViewPage('products')): ?>
             <a href="add.php"<?= in_array($navPage, ['add.php', 'categories.php'], true) ? ' class="active"' : '' ?>><?= $navIcon('product') ?>Products &amp; Categories</a>
         <?php endif; ?>
@@ -382,9 +385,6 @@ $navIcon = static function (string $name): string {
         <?php endif; ?>
         <?php if (canViewPage('suppliers')): ?>
             <a href="warehouses.php?tab=suppliers"<?= in_array($navPage, ['warehouses.php', 'suppliers.php', 'supplier.php'], true) ? ' class="active"' : '' ?>><?= $navIcon('suppliers') ?>Suppliers-Warehouses</a>
-        <?php endif; ?>
-        <?php if (canViewPage('sale')): ?>
-        <a href="sale.php"<?= in_array($navPage, ['sale.php', 'return.php'], true) ? ' class="active"' : '' ?>><?= $navIcon('sale') ?>Sale &amp; Return</a>
         <?php endif; ?>
         <?php if (canViewPage('receive')): ?>
         <a href="receive.php"<?= $navPage === 'receive.php' ? ' class="active"' : '' ?>><?= $navIcon('receive') ?>Receive</a>
