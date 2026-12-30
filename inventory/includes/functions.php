@@ -1367,8 +1367,11 @@ function profitAndLoss(array $sales, array $products, string $category = '', str
     $gross = 0.0;
     $discounts = 0.0;
     $tax = 0.0;
+    $taxOnSales = 0.0;
+    $taxRefunded = 0.0;
     $cogs = 0.0;
     $invoices = 0;
+    $taxInvoices = 0;
     $missingCost = 0;
     $byProduct = [];
     $byCategory = [];
@@ -1406,6 +1409,7 @@ function profitAndLoss(array $sales, array $products, string $category = '', str
             $gross += $line;
             $discounts += $discountShare;
             $tax += $taxShare;
+            $taxOnSales += $taxShare;
             $cogs += $cost;
 
             $key = $productId > 0 ? (string) $productId : (string) ($item['code'] ?? $item['name'] ?? '');
@@ -1446,6 +1450,9 @@ function profitAndLoss(array $sales, array $products, string $category = '', str
 
         if ($matched) {
             $invoices++;
+            if ($saleTax > 0.004) {
+                $taxInvoices++;
+            }
         }
     }
 
@@ -1476,6 +1483,7 @@ function profitAndLoss(array $sales, array $products, string $category = '', str
                 $gross += $line;
                 $discounts += $discountShare;
                 $tax += $taxShare;
+                $taxRefunded += abs($taxShare);
                 $cogs += $cost;
                 $key = $productId > 0 ? (string) $productId : (string) ($item['code'] ?? '');
                 if (!isset($byProduct[$key])) {
@@ -1562,6 +1570,9 @@ function profitAndLoss(array $sales, array $products, string $category = '', str
         'expenses' => $expenseTotal,
         'expense_lines' => $expenseLines,
         'tax_collected' => round($tax, 2),
+        'tax_on_sales' => round($taxOnSales, 2),
+        'tax_refunded' => round($taxRefunded, 2),
+        'tax_invoices' => $taxInvoices,
         'net_profit' => round($grossProfit - $expenseTotal, 2),
         'missing_cost' => $missingCost,
         'by_product' => $productRows,

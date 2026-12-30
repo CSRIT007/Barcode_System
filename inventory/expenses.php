@@ -10,14 +10,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: expenses.php');
         exit;
     }
+    $payment = normalizeExpensePayment((string) ($_POST['payment_type'] ?? 'cash'));
     $error = addExpense(
         trim($_POST['spent_on'] ?? ''),
-        trim($_POST['category'] ?? ''),
+        resolveExpenseCategory((string) ($_POST['category'] ?? ''), (string) ($_POST['category_new'] ?? '')),
         (float) ($_POST['amount'] ?? 0),
-        trim($_POST['note'] ?? '')
+        trim($_POST['note'] ?? ''),
+        $payment
     );
     if ($error === '') {
-        flash('Expense saved. Profit and loss will subtract it.');
+        flash($payment === 'cash'
+            ? 'Expense saved. Profit and loss and the cash drawer will subtract it.'
+            : 'Expense saved. Profit and loss will subtract it.');
         header('Location: expenses.php');
         exit;
     }
@@ -28,8 +32,16 @@ usort($rows, function ($a, $b) {
     return strcmp((string) $b['spent_on'], (string) $a['spent_on']);
 });
 $spentValue = date('Y-m-d\TH:i');
-if ($error !== '' && isset($_POST['spent_on'])) {
-    $spentValue = str_replace(' ', 'T', substr(trim((string) $_POST['spent_on']), 0, 16));
+$postedCategory = '';
+$postedCategoryNew = '';
+$postedPayment = 'cash';
+if ($error !== '' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['spent_on'])) {
+        $spentValue = str_replace(' ', 'T', substr(trim((string) $_POST['spent_on']), 0, 16));
+    }
+    $postedCategory = trim((string) ($_POST['category'] ?? ''));
+    $postedCategoryNew = trim((string) ($_POST['category_new'] ?? ''));
+    $postedPayment = normalizeExpensePayment((string) ($_POST['payment_type'] ?? 'cash'));
 }
 $canEditExpenses = userHasPage('expenses', 'edit');
 $canDeleteExpenses = userHasPage('expenses', 'delete');
@@ -50,10 +62,30 @@ require __DIR__ . '/includes/layout_top.php';
         min-width: 240px;
         flex: 0 0 auto;
     }
+    .expense-bar .expense-type-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+    }
+    .expense-bar .expense-type-wrap select {
+        width: 150px;
+        min-width: 150px;
+        flex: 0 0 auto;
+    }
+    .expense-bar .expense-type-wrap input[name=category_new] {
+        width: 160px;
+        min-width: 140px;
+        flex: 0 0 auto;
+    }
     .expense-bar select {
         width: 150px;
         min-width: 150px;
         flex: 0 0 auto;
+    }
+    .expense-bar select[name=payment_type] {
+        width: 110px;
+        min-width: 110px;
     }
     .expense-bar input[type=number] {
         width: 120px;
@@ -81,9 +113,11 @@ require __DIR__ . '/includes/layout_top.php';
         width: 100%;
         table-layout: fixed;
     }
+    .expense-table .col-no { width: 48px; white-space: nowrap; }
     .expense-table .col-when { width: 210px; }
-    .expense-table .col-type { width: 130px; }
-    .expense-table .col-amount { width: 110px; }
+    .expense-table .col-type { width: 120px; }
+    .expense-table .col-amount { width: 100px; }
+    .expense-table .col-pay { width: 90px; white-space: nowrap; }
     .expense-table .col-tracked { width: 180px; white-space: nowrap; }
     .expense-table .col-user { width: 110px; white-space: nowrap; }
     .expense-table .col-note {
@@ -95,31 +129,28 @@ require __DIR__ . '/includes/layout_top.php';
     .expense-table th.col-actions,
     .expense-table td.col-actions {
         width: 132px;
-        text-align: right;
+        text-align: center;
         white-space: nowrap;
         padding-right: 0;
         vertical-align: middle;
     }
     .expense-table .row-actions {
         display: inline-flex;
-        justify-content: flex-end;
+        justify-content: center;
         gap: 6px;
         width: 100%;
     }
 </style>
 <div class="card">
     <h2 style="margin-top:0;">Expenses</h2>
-    <p style="color:var(--muted);">Rent, salary, electricity, and other shop costs. Profit and loss subtracts these from gross profit. They are not tied to one product.</p>
+    <p style="color:var(--muted);">Rent, salary, electricity, and other shop costs. Profit and loss subtracts these from gross profit. Cash comes out of the open cash drawer.</p>
     <?php if ($error !== ''): ?><div class="errors"><?= e($error) ?></div><?php endif; ?>
     <?php if ($canEditExpenses): ?>
     <form method="post" class="toolbar expense-bar">
         <input type="datetime-local" name="spent_on" title="Transaction Date" value="<?= e($spentValue) ?>" required>
-        <select name="category">
-            <?php foreach (expenseCategories() as $category): ?>
-                <option value="<?= e($category) ?>"><?= e($category) ?></option>
-            <?php endforeach; ?>
-        </select>
+        <?= expenseTypeSelectHtml($postedCategory, $postedCategoryNew) ?>
         <input type="number" name="amount" min="0.01" step="0.01" placeholder="Amount" required>
+        <?= expensePaymentSelectHtml($postedPayment) ?>
         <input type="text" name="note" placeholder="Note">
         <button class="btn btn-primary" type="submit">Save</button>
     </form>
@@ -127,9 +158,11 @@ require __DIR__ . '/includes/layout_top.php';
     <table class="expense-table">
         <thead>
             <tr>
+                <th class="col-no">No.</th>
                 <th class="col-when">Transaction Date</th>
                 <th class="col-type">Type</th>
                 <th class="col-amount">Amount</th>
+                <th class="col-pay">Payment</th>
                 <th class="col-note">Note</th>
                 <th class="col-tracked">Date &amp; Time</th>
                 <th class="col-user">User</th>
@@ -137,11 +170,13 @@ require __DIR__ . '/includes/layout_top.php';
             </tr>
         </thead>
         <tbody>
-        <?php foreach (array_slice($rows, 0, 80) as $row): ?>
+        <?php $rowNo = 0; foreach (array_slice($rows, 0, 80) as $row): $rowNo++; ?>
             <tr>
+                <td class="col-no"><?= (int) $rowNo ?></td>
                 <td class="col-when nowrap"><?= e(expenseDisplayWhen($row)) ?></td>
                 <td class="col-type"><?= e($row['category']) ?></td>
                 <td class="col-amount">$<?= number_format((float) $row['amount'], 2) ?></td>
+                <td class="col-pay"><?= e(expensePaymentLabel($row)) ?></td>
                 <td class="col-note" title="<?= e($row['note'] ?? '') ?>"><?= e($row['note'] ?? '') ?></td>
                 <td class="col-tracked nowrap"><?= e(expenseTrackedAt($row)) ?></td>
                 <td class="col-user"><?= e($row['user'] ?? '') ?></td>

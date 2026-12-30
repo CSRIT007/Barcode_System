@@ -38,6 +38,7 @@ require __DIR__ . '/includes/layout_top.php';
             <tr><th>Transaction Date</th><td><?= e(expenseDisplayWhen($expense)) ?></td></tr>
             <tr><th>Type</th><td><?= e((string) ($expense['category'] ?? '')) ?></td></tr>
             <tr><th>Amount</th><td>$<?= number_format((float) ($expense['amount'] ?? 0), 2) ?></td></tr>
+            <tr><th>Payment</th><td><?= e(expensePaymentLabel($expense)) ?></td></tr>
             <tr><th>Note</th><td><?= e((string) ($expense['note'] ?? '')) !== '' ? e((string) ($expense['note'] ?? '')) : '—' ?></td></tr>
             <tr><th>Date &amp; Time</th><td><?= e(expenseTrackedAt($expense)) ?></td></tr>
             <tr><th>User</th><td><?= e((string) ($expense['user'] ?? '')) ?></td></tr>

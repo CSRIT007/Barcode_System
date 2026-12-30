@@ -129,6 +129,23 @@
         });
     })();
 </script>
+<script>
+    (function () {
+        document.querySelectorAll('.expense-type-wrap').forEach(function (wrap) {
+            var select = wrap.querySelector('select[name="category"]');
+            var extra = wrap.querySelector('input[name="category_new"]');
+            if (!select || !extra) return;
+            function sync() {
+                var isNew = select.value === '__new__';
+                extra.hidden = !isNew;
+                extra.required = isNew;
+                if (isNew) extra.focus();
+            }
+            select.addEventListener('change', sync);
+            sync();
+        });
+    })();
+</script>
 <?= csrfFormScript() ?>
 <footer class="site-footer">&copy; <?= date('Y') ?> All rights reserved. Designed by Mr. Chea Saroeurn | Tel: +855 98 944 686</footer>
 </body>

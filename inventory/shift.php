@@ -29,11 +29,11 @@ usort($shifts, function ($a, $b) {
 });
 
 $canEditShift = userHasPage('shift', 'edit');
-$openMove = ['cash_sales' => 0.0, 'cash_refunds' => 0.0];
+$openMove = ['cash_sales' => 0.0, 'cash_refunds' => 0.0, 'cash_expenses' => 0.0];
 $openExpected = 0.0;
 if ($open) {
     $openMove = shiftCashMovement((int) $open['id']);
-    $openExpected = round((float) $open['opening_float'] + $openMove['cash_sales'] - $openMove['cash_refunds'], 2);
+    $openExpected = shiftExpectedCash($open, $openMove);
 }
 
 $money = static function ($n): string {
@@ -139,7 +139,7 @@ require __DIR__ . '/includes/layout_top.php';
     .shift-diff-live.over { color: var(--accent-amber); }
     .shift-diff-live.short { color: var(--danger); }
     .shift-stats {
-        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
         margin-bottom: 16px;
     }
     .shift-stat {
@@ -223,7 +223,7 @@ require __DIR__ . '/includes/layout_top.php';
             </span>
             <div class="shift-cta-copy">
                 <h3>Open the cash drawer</h3>
-                <p>Enter the cash already in the drawer. Sales during this shift will add to expected cash.</p>
+                <p>Enter the cash already in the drawer. Cash sales add to it. Cash refunds and cash expenses come out.</p>
             </div>
             <?php if ($canEditShift): ?>
             <form method="post" class="shift-form">
@@ -277,9 +277,14 @@ require __DIR__ . '/includes/layout_top.php';
                 <div class="hint">Returned this shift</div>
             </div>
             <div class="shift-stat">
+                <div class="label">Cash expenses</div>
+                <div class="value"><?= e($money($openMove['cash_expenses'])) ?></div>
+                <div class="hint">Paid from the drawer</div>
+            </div>
+            <div class="shift-stat">
                 <div class="label">Expected in drawer</div>
                 <div class="value"><?= e($money($openExpected)) ?></div>
-                <div class="hint">Float + sales − refunds</div>
+                <div class="hint">Float + sales − refunds − expenses</div>
             </div>
         </div>
     <?php endif; ?>
@@ -313,7 +318,7 @@ require __DIR__ . '/includes/layout_top.php';
                         $move = ((int) ($shift['id'] ?? 0) === $openId)
                             ? $openMove
                             : shiftCashMovement((int) $shift['id']);
-                        $expected = round((float) ($shift['opening_float'] ?? 0) + $move['cash_sales'] - $move['cash_refunds'], 2);
+                        $expected = shiftExpectedCash($shift, $move);
                         $counted = null;
                         $diff = null;
                     } else {

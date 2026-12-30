@@ -15,18 +15,24 @@ $confirming = false;
 $error = '';
 $spentValue = expenseDatetimeLocalValue((string) ($expense['spent_on'] ?? ''));
 $category = (string) ($expense['category'] ?? '');
+$postedCategory = $category;
+$postedCategoryNew = '';
 $amount = (float) ($expense['amount'] ?? 0);
 $note = (string) ($expense['note'] ?? '');
+$payment = normalizeExpensePayment((string) ($expense['payment_type'] ?? 'cash'));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $spentValue = trim((string) ($_POST['spent_on'] ?? ''));
-    $category = trim((string) ($_POST['category'] ?? ''));
+    $postedCategory = trim((string) ($_POST['category'] ?? ''));
+    $postedCategoryNew = trim((string) ($_POST['category_new'] ?? ''));
+    $category = resolveExpenseCategory($postedCategory, $postedCategoryNew);
     $amount = (float) ($_POST['amount'] ?? 0);
     $note = trim((string) ($_POST['note'] ?? ''));
-    $error = expenseInputError($spentValue, $category, $amount);
+    $payment = normalizeExpensePayment((string) ($_POST['payment_type'] ?? 'cash'));
+    $error = expenseInputError($spentValue, $category, $amount, $payment);
     if ($error === '') {
         if (!empty($_POST['confirm_edit'])) {
-            $error = updateExpense($id, $spentValue, $category, $amount, $note);
+            $error = updateExpense($id, $spentValue, $category, $amount, $note, $payment);
             if ($error === '') {
                 flash('Expense updated. Profit and loss will use the new amount.');
                 header('Location: expenses.php');
@@ -41,6 +47,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $pageTitle = 'Edit Expense';
 require __DIR__ . '/includes/layout_top.php';
 ?>
+<style>
+    .expense-type-wrap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%; }
+    .expense-type-wrap select, .expense-type-wrap input { flex: 1; min-width: 160px; width: auto; }
+</style>
 <div class="card" style="max-width:640px;">
     <?php if ($confirming): ?>
         <h2 style="margin-top:0;">Do you want to edit this expense?</h2>
@@ -50,6 +60,7 @@ require __DIR__ . '/includes/layout_top.php';
             <input type="hidden" name="spent_on" value="<?= e($spentValue) ?>">
             <input type="hidden" name="category" value="<?= e($category) ?>">
             <input type="hidden" name="amount" value="<?= e((string) $amount) ?>">
+            <input type="hidden" name="payment_type" value="<?= e($payment) ?>">
             <input type="hidden" name="note" value="<?= e($note) ?>">
             <button class="btn btn-primary" type="submit" name="confirm_edit" value="1">Yes, Edit</button>
             <a class="btn btn-outline" href="expenses.php">Cancel</a>
@@ -59,6 +70,7 @@ require __DIR__ . '/includes/layout_top.php';
                 <tr><th>Transaction Date</th><td><?= e(normalizeExpenseDate($spentValue)) ?></td></tr>
                 <tr><th>Type</th><td><?= e($category) ?></td></tr>
                 <tr><th>Amount</th><td>$<?= number_format($amount, 2) ?></td></tr>
+                <tr><th>Payment</th><td><?= e(paymentTypeLabel($payment)) ?></td></tr>
                 <tr><th>Note</th><td><?= e($note) !== '' ? e($note) : '—' ?></td></tr>
                 <tr><th>Date &amp; Time</th><td><?= e(expenseTrackedAt($expense)) ?></td></tr>
             </tbody>
@@ -72,14 +84,15 @@ require __DIR__ . '/includes/layout_top.php';
             <input type="datetime-local" id="spent_on" name="spent_on" value="<?= e(expenseDatetimeLocalValue($spentValue)) ?>" required>
             <label>Date &amp; Time</label>
             <input type="text" value="<?= e(expenseTrackedAt($expense)) ?>" readonly title="Created or last edited">
-            <label for="category">Type</label>
-            <select id="category" name="category">
-                <?php foreach (expenseCategories() as $option): ?>
-                    <option value="<?= e($option) ?>" <?= $category === $option ? 'selected' : '' ?>><?= e($option) ?></option>
-                <?php endforeach; ?>
-            </select>
+            <label>Type</label>
+            <?= expenseTypeSelectHtml(
+                $postedCategory === '__new__' ? '__new__' : $category,
+                $postedCategoryNew
+            ) ?>
             <label for="amount">Amount</label>
             <input type="number" id="amount" name="amount" min="0.01" step="0.01" value="<?= e(number_format($amount, 2, '.', '')) ?>" required>
+            <label for="payment_type">Payment</label>
+            <?= expensePaymentSelectHtml($payment) ?>
             <label for="note">Note</label>
             <input type="text" id="note" name="note" value="<?= e($note) ?>">
             <div class="toolbar" style="margin-top:16px;">

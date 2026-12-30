@@ -107,9 +107,121 @@ function loadActivity(): array
     return $rows;
 }
 
-function expenseCategories(): array
+function defaultExpenseCategories(): array
 {
     return ['Rent', 'Salary', 'Electricity', 'Water', 'Transport', 'Supplies', 'Other'];
+}
+
+function normalizeExpenseTypeName(string $name): string
+{
+    $name = trim(preg_replace('/\s+/', ' ', $name) ?? '');
+    if ($name === '' || strcasecmp($name, '__new__') === 0) {
+        return '';
+    }
+    if (function_exists('mb_substr')) {
+        return mb_substr($name, 0, 80);
+    }
+    return substr($name, 0, 80);
+}
+
+function loadCustomExpenseTypes(): array
+{
+    $raw = loadSettings()['expense_types'] ?? '';
+    if (is_array($raw)) {
+        $names = $raw;
+    } else {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        $names = is_array($decoded) ? $decoded : explode(',', $raw);
+    }
+    $out = [];
+    foreach ($names as $name) {
+        $name = normalizeExpenseTypeName((string) $name);
+        if ($name !== '') {
+            $out[strtolower($name)] = $name;
+        }
+    }
+    return array_values($out);
+}
+
+function rememberExpenseType(string $name): void
+{
+    $name = normalizeExpenseTypeName($name);
+    if ($name === '') {
+        return;
+    }
+    foreach (defaultExpenseCategories() as $default) {
+        if (strcasecmp($default, $name) === 0) {
+            return;
+        }
+    }
+    $custom = loadCustomExpenseTypes();
+    foreach ($custom as $existing) {
+        if (strcasecmp($existing, $name) === 0) {
+            return;
+        }
+    }
+    $custom[] = $name;
+    $settings = loadSettings();
+    $settings['expense_types'] = json_encode(array_values($custom));
+    saveSettings($settings);
+}
+
+function resolveExpenseCategory(string $category, string $categoryNew = ''): string
+{
+    $category = trim($category);
+    if ($category === '__new__' || $category === '') {
+        $category = $categoryNew;
+    }
+    return normalizeExpenseTypeName($category);
+}
+
+function expenseCategories(): array
+{
+    $defaults = defaultExpenseCategories();
+    $merged = [];
+    foreach (array_merge($defaults, loadCustomExpenseTypes()) as $name) {
+        $name = normalizeExpenseTypeName((string) $name);
+        if ($name !== '') {
+            $merged[strtolower($name)] = $name;
+        }
+    }
+    foreach (loadExpenses() as $row) {
+        $name = normalizeExpenseTypeName((string) ($row['category'] ?? ''));
+        if ($name !== '' && !isset($merged[strtolower($name)])) {
+            $merged[strtolower($name)] = $name;
+        }
+    }
+    $out = [];
+    foreach ($defaults as $default) {
+        $key = strtolower($default);
+        if (isset($merged[$key])) {
+            $out[] = $merged[$key];
+            unset($merged[$key]);
+        }
+    }
+    $rest = array_values($merged);
+    natcasesort($rest);
+    return array_merge($out, array_values($rest));
+}
+
+function expenseTypeSelectHtml(string $selected = '', string $newValue = ''): string
+{
+    $isNew = $selected === '__new__';
+    $html = '<div class="expense-type-wrap">';
+    $html .= '<select name="category" title="Type">';
+    foreach (expenseCategories() as $option) {
+        $sel = (!$isNew && strcasecmp($selected, $option) === 0) ? ' selected' : '';
+        $html .= '<option value="' . e($option) . '"' . $sel . '>' . e($option) . '</option>';
+    }
+    $html .= '<option value="__new__"' . ($isNew ? ' selected' : '') . '>Add new…</option>';
+    $html .= '</select>';
+    $html .= '<input type="text" name="category_new" placeholder="New type" maxlength="80" autocomplete="off" value="' . e($newValue) . '"' . ($isNew ? '' : ' hidden') . '>';
+    $html .= '</div>';
+    return $html;
 }
 
 function loadExpenses(): array
@@ -166,14 +278,45 @@ function normalizeExpenseDate(string $date): string
     return $date;
 }
 
-function expenseInputError(string $date, string $category, float $amount): string
+function normalizeExpensePayment(string $type): string
+{
+    $type = strtolower(trim($type));
+    return isset(paymentTypeOptions()[$type]) ? $type : 'cash';
+}
+
+function expensePaymentLabel(array $row): string
+{
+    $type = strtolower(trim((string) ($row['payment_type'] ?? '')));
+    if ($type === '' || !isset(paymentTypeOptions()[$type])) {
+        return '—';
+    }
+    return paymentTypeLabel($type);
+}
+
+function expensePaymentSelectHtml(string $selected = 'cash'): string
+{
+    $selected = normalizeExpensePayment($selected);
+    $html = '<select name="payment_type" id="payment_type" title="Payment">';
+    foreach (paymentTypeOptions() as $value => $label) {
+        $sel = $selected === $value ? ' selected' : '';
+        $html .= '<option value="' . e($value) . '"' . $sel . '>' . e($label) . '</option>';
+    }
+    $html .= '</select>';
+    return $html;
+}
+
+function expenseInputError(string $date, string $category, float $amount, string $payment = 'cash'): string
 {
     $date = normalizeExpenseDate($date);
     if (!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $date)) {
         return 'Choose the date and time.';
     }
-    if (!in_array(trim($category), expenseCategories(), true)) {
-        return 'Choose an expense type.';
+    if (normalizeExpenseTypeName($category) === '') {
+        return 'Choose a type, or Add new and type the name.';
+    }
+    $payment = strtolower(trim($payment));
+    if (!isset(paymentTypeOptions()[$payment])) {
+        return 'Choose Cash, Card, or Other.';
     }
     if ($amount <= 0) {
         return 'Amount must be greater than zero.';
@@ -181,24 +324,29 @@ function expenseInputError(string $date, string $category, float $amount): strin
     return '';
 }
 
-function expenseSummaryLine(string $category, float $amount, string $date, string $note = ''): string
+function expenseSummaryLine(string $category, float $amount, string $date, string $note = '', string $payment = ''): string
 {
     $line = trim($category) . ' $' . number_format($amount, 2) . ' on ' . $date;
+    if ($payment !== '') {
+        $line .= ' · ' . paymentTypeLabel($payment);
+    }
     if (trim($note) !== '') {
         $line .= ' (' . trim($note) . ')';
     }
     return $line;
 }
 
-function addExpense(string $date, string $category, float $amount, string $note): string
+function addExpense(string $date, string $category, float $amount, string $note, string $payment = 'cash'): string
 {
-    $category = trim($category);
+    $category = normalizeExpenseTypeName($category);
     $note = trim($note);
-    $error = expenseInputError($date, $category, $amount);
+    $payment = normalizeExpensePayment($payment);
+    $error = expenseInputError($date, $category, $amount, $payment);
     if ($error !== '') {
         return $error;
     }
     $date = normalizeExpenseDate($date);
+    rememberExpenseType($category);
     $now = date('Y-m-d H:i:s');
     $rows = loadExpenses();
     $rows[] = [
@@ -207,35 +355,45 @@ function addExpense(string $date, string $category, float $amount, string $note)
         'category' => $category,
         'amount' => round($amount, 2),
         'note' => $note,
+        'payment_type' => $payment,
+        'shift_id' => function_exists('openShiftId') ? openShiftId() : 0,
         'created_at' => $now,
         'updated_at' => $now,
         'user' => function_exists('currentUser') ? (currentUser() ?? 'System') : 'System',
         'counter' => counterName(),
     ];
     saveJsonFile(EXPENSES_FILE, $rows);
-    logActivity('expense', expenseSummaryLine($category, $amount, $date, $note));
+    logActivity('expense', expenseSummaryLine($category, $amount, $date, $note, $payment));
     return '';
 }
 
-function updateExpense(int $id, string $date, string $category, float $amount, string $note): string
+function updateExpense(int $id, string $date, string $category, float $amount, string $note, string $payment = 'cash'): string
 {
-    $category = trim($category);
+    $category = normalizeExpenseTypeName($category);
     $note = trim($note);
-    $error = expenseInputError($date, $category, $amount);
+    $payment = normalizeExpensePayment($payment);
+    $error = expenseInputError($date, $category, $amount, $payment);
     if ($error !== '') {
         return $error;
     }
     $date = normalizeExpenseDate($date);
+    rememberExpenseType($category);
     $rows = loadExpenses();
     $found = false;
     foreach ($rows as $i => $row) {
         if ((int) ($row['id'] ?? 0) !== $id) {
             continue;
         }
+        $shiftId = (int) ($row['shift_id'] ?? 0);
+        if ($shiftId < 1 && function_exists('openShiftId')) {
+            $shiftId = openShiftId();
+        }
         $rows[$i]['spent_on'] = $date;
         $rows[$i]['category'] = $category;
         $rows[$i]['amount'] = round($amount, 2);
         $rows[$i]['note'] = $note;
+        $rows[$i]['payment_type'] = $payment;
+        $rows[$i]['shift_id'] = $shiftId;
         $rows[$i]['updated_at'] = date('Y-m-d H:i:s');
         $rows[$i]['user'] = function_exists('currentUser') ? (currentUser() ?? 'System') : 'System';
         $rows[$i]['counter'] = counterName();
@@ -246,7 +404,7 @@ function updateExpense(int $id, string $date, string $category, float $amount, s
         return 'Expense not found.';
     }
     saveJsonFile(EXPENSES_FILE, $rows);
-    logActivity('expense', 'Updated ' . expenseSummaryLine($category, $amount, $date, $note));
+    logActivity('expense', 'Updated ' . expenseSummaryLine($category, $amount, $date, $note, $payment));
     return '';
 }
 
@@ -265,7 +423,8 @@ function deleteExpense(int $id): string
                 (string) ($row['category'] ?? ''),
                 (float) ($row['amount'] ?? 0),
                 expenseDisplayWhen($row),
-                (string) ($row['note'] ?? '')
+                (string) ($row['note'] ?? ''),
+                (string) ($row['payment_type'] ?? '')
             )
         );
         return '';

@@ -642,6 +642,7 @@ function openCashShift(float $float): string
         'closed_at' => '',
         'cash_sales' => 0,
         'cash_refunds' => 0,
+        'cash_expenses' => 0,
         'expected_cash' => 0,
         'counted_cash' => 0,
         'difference' => 0,
@@ -670,10 +671,33 @@ function shiftCashMovement(int $shiftId): array
             $cashRefunds += (float) $return['refund'];
         }
     }
+    $cashExpenses = 0.0;
+    if (function_exists('loadExpenses')) {
+        foreach (loadExpenses() as $expense) {
+            if ((int) ($expense['shift_id'] ?? 0) !== $shiftId) {
+                continue;
+            }
+            if (($expense['payment_type'] ?? '') === 'cash') {
+                $cashExpenses += (float) ($expense['amount'] ?? 0);
+            }
+        }
+    }
     return [
         'cash_sales' => round($cashSales, 2),
         'cash_refunds' => round($cashRefunds, 2),
+        'cash_expenses' => round($cashExpenses, 2),
     ];
+}
+
+function shiftExpectedCash(array $shift, array $move): float
+{
+    return round(
+        (float) ($shift['opening_float'] ?? 0)
+        + (float) ($move['cash_sales'] ?? 0)
+        - (float) ($move['cash_refunds'] ?? 0)
+        - (float) ($move['cash_expenses'] ?? 0),
+        2
+    );
 }
 
 function closeCashShift(float $counted): string
@@ -688,7 +712,8 @@ function closeCashShift(float $counted): string
     $move = shiftCashMovement((int) $open['id']);
     $cashSales = $move['cash_sales'];
     $cashRefunds = $move['cash_refunds'];
-    $expected = round((float) $open['opening_float'] + $cashSales - $cashRefunds, 2);
+    $cashExpenses = $move['cash_expenses'];
+    $expected = shiftExpectedCash($open, $move);
     $rows = loadShifts();
     foreach ($rows as $i => $shift) {
         if ((int) $shift['id'] !== (int) $open['id']) {
@@ -697,6 +722,7 @@ function closeCashShift(float $counted): string
         $rows[$i]['closed_at'] = date('Y-m-d H:i:s');
         $rows[$i]['cash_sales'] = round($cashSales, 2);
         $rows[$i]['cash_refunds'] = round($cashRefunds, 2);
+        $rows[$i]['cash_expenses'] = round($cashExpenses, 2);
         $rows[$i]['expected_cash'] = $expected;
         $rows[$i]['counted_cash'] = round($counted, 2);
         $rows[$i]['difference'] = round($counted - $expected, 2);

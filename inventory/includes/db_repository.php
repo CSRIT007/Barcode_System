@@ -849,22 +849,34 @@ function dbSaveReturns(array $rows): void
     }
 }
 
-function dbEnsureExpenseUpdatedAt(): void
+function dbEnsureExpenseColumns(): void
 {
     static $done = false;
     if ($done) {
         return;
     }
     $done = true;
-    $col = db()->query("SHOW COLUMNS FROM expenses LIKE 'updated_at'")->fetch();
-    if (!$col) {
-        db()->exec('ALTER TABLE expenses ADD COLUMN updated_at DATETIME NULL AFTER created_at');
+    $need = [
+        'updated_at' => 'ALTER TABLE expenses ADD COLUMN updated_at DATETIME NULL AFTER created_at',
+        'payment_type' => 'ALTER TABLE expenses ADD COLUMN payment_type VARCHAR(20) NULL AFTER note',
+        'shift_id' => 'ALTER TABLE expenses ADD COLUMN shift_id INT UNSIGNED NULL AFTER payment_type',
+    ];
+    foreach ($need as $col => $sql) {
+        $exists = db()->query("SHOW COLUMNS FROM expenses LIKE " . db()->quote($col))->fetch();
+        if (!$exists) {
+            db()->exec($sql);
+        }
     }
+}
+
+function dbEnsureExpenseUpdatedAt(): void
+{
+    dbEnsureExpenseColumns();
 }
 
 function dbLoadExpenses(): array
 {
-    dbEnsureExpenseUpdatedAt();
+    dbEnsureExpenseColumns();
     $stmt = db()->query('SELECT * FROM expenses ORDER BY id');
     $rows = [];
     foreach ($stmt->fetchAll() as $r) {
@@ -874,6 +886,8 @@ function dbLoadExpenses(): array
             'category' => (string) ($r['category'] ?? ''),
             'amount' => (float) $r['amount'],
             'note' => (string) ($r['note'] ?? ''),
+            'payment_type' => (string) ($r['payment_type'] ?? ''),
+            'shift_id' => (int) ($r['shift_id'] ?? 0),
             'created_at' => (string) ($r['created_at'] ?? ''),
             'updated_at' => (string) ($r['updated_at'] ?? ''),
             'user' => (string) ($r['user_name'] ?? ''),
@@ -885,26 +899,29 @@ function dbLoadExpenses(): array
 
 function dbSaveExpenses(array $rows): void
 {
-    dbEnsureExpenseUpdatedAt();
+    dbEnsureExpenseColumns();
     $pdo = db();
     $pdo->beginTransaction();
     try {
         $pdo->exec('DELETE FROM expenses');
         $stmt = $pdo->prepare(
-            'INSERT INTO expenses (id, spent_on, category, amount, note, created_at, updated_at, user_name, counter_name)
-             VALUES (?,?,?,?,?,?,?,?,?)'
+            'INSERT INTO expenses (id, spent_on, category, amount, note, payment_type, shift_id, created_at, updated_at, user_name, counter_name)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?)'
         );
         foreach ($rows as $r) {
             $updated = trim((string) ($r['updated_at'] ?? ''));
             if ($updated === '') {
                 $updated = trim((string) ($r['created_at'] ?? ''));
             }
+            $payment = strtolower(trim((string) ($r['payment_type'] ?? '')));
             $stmt->execute([
                 (int) $r['id'],
                 (string) ($r['spent_on'] ?? ''),
                 (string) ($r['category'] ?? ''),
                 (float) ($r['amount'] ?? 0),
                 (string) ($r['note'] ?? ''),
+                $payment !== '' ? $payment : null,
+                !empty($r['shift_id']) ? (int) $r['shift_id'] : null,
                 $r['created_at'] ?? null,
                 $updated !== '' ? $updated : null,
                 (string) ($r['user'] ?? ''),

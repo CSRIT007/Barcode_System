@@ -77,6 +77,10 @@ $totalOut = array_sum(array_map(function ($m) {
 $netChange = $totalIn - $totalOut;
 
 $hasFilters = $dateFrom !== '' || $dateTo !== '' || $categoryFilter !== '' || $typeFilter !== '';
+$taxRateDefault = defaultTaxRate();
+$taxEffective = $pnl['net_sales'] > 0.004
+    ? round(((float) $pnl['tax_collected']) / $pnl['net_sales'] * 100, 2)
+    : 0.0;
 
 $pageTitle = 'Reports';
 $wideLayout = true;
@@ -257,42 +261,86 @@ require __DIR__ . '/includes/layout_top.php';
             <div class="value">$<?= number_format($pnl['tax_collected'], 2) ?></div>
         </div>
     </div>
-    <table class="pl-statement">
-        <tbody>
-            <tr>
-                <td>Gross sales</td>
-                <td class="amt">$<?= number_format($pnl['gross_sales'], 2) ?></td>
-            </tr>
-            <tr>
-                <td>Less: discounts</td>
-                <td class="amt">$<?= number_format($pnl['discounts'], 2) ?></td>
-            </tr>
-            <tr class="subtotal">
-                <td>Net sales</td>
-                <td class="amt">$<?= number_format($pnl['net_sales'], 2) ?></td>
-            </tr>
-            <tr>
-                <td>Less: cost of goods sold</td>
-                <td class="amt">$<?= number_format($pnl['cogs'], 2) ?></td>
-            </tr>
-            <tr class="subtotal">
-                <td>Gross profit</td>
-                <td class="amt">$<?= number_format($pnl['gross_profit'], 2) ?></td>
-            </tr>
-            <tr>
-                <td>Less: operating expenses</td>
-                <td class="amt">$<?= number_format($pnl['expenses'], 2) ?></td>
-            </tr>
-            <tr class="result">
-                <td><?= $pnl['net_profit'] < 0 ? 'Net loss' : 'Net profit' ?></td>
-                <td class="amt <?= $pnl['net_profit'] < 0 ? 'pl-loss' : 'pl-gain' ?>">$<?= number_format($pnl['net_profit'], 2) ?></td>
-            </tr>
-        </tbody>
-    </table>
-    <p style="color:var(--muted); font-size:0.8rem;">Tax collected ($<?= number_format($pnl['tax_collected'], 2) ?>) is kept out of profit. Operating expenses come from the Expenses page.<?php if ($pnl['missing_cost'] > 0): ?> <?= (int) $pnl['missing_cost'] ?> older sale line<?= $pnl['missing_cost'] === 1 ? '' : 's' ?> <?= $pnl['missing_cost'] === 1 ? 'has' : 'have' ?> no purchase price, so that cost is counted as $0.<?php endif; ?></p>
+    <div class="pl-with-tax">
+        <section class="pl-panel" aria-label="Gross sales">
+            <div class="pl-panel-head">
+                <div class="label">Gross sales</div>
+                <div class="value">$<?= number_format($pnl['gross_sales'], 2) ?></div>
+            </div>
+            <table class="pl-statement">
+                <tbody>
+                    <tr>
+                        <td>Less: discounts</td>
+                        <td class="amt">$<?= number_format($pnl['discounts'], 2) ?></td>
+                    </tr>
+                    <tr class="subtotal">
+                        <td>Net sales</td>
+                        <td class="amt">$<?= number_format($pnl['net_sales'], 2) ?></td>
+                    </tr>
+                    <tr>
+                        <td>Less: cost of goods sold</td>
+                        <td class="amt">$<?= number_format($pnl['cogs'], 2) ?></td>
+                    </tr>
+                    <tr class="subtotal">
+                        <td>Gross profit</td>
+                        <td class="amt">$<?= number_format($pnl['gross_profit'], 2) ?></td>
+                    </tr>
+                    <tr>
+                        <td>Less: operating expenses</td>
+                        <td class="amt">$<?= number_format($pnl['expenses'], 2) ?></td>
+                    </tr>
+                    <tr class="result">
+                        <td><?= $pnl['net_profit'] < 0 ? 'Net loss' : 'Net profit' ?></td>
+                        <td class="amt <?= $pnl['net_profit'] < 0 ? 'pl-loss' : 'pl-gain' ?>">$<?= number_format($pnl['net_profit'], 2) ?></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>Profit after discounts, cost, and expenses. Tax is not included.</p>
+        </section>
+        <section class="tax-panel" aria-label="Tax collected">
+            <div class="tax-panel-head">
+                <div class="label">Tax collected</div>
+                <div class="value">$<?= number_format($pnl['tax_collected'], 2) ?></div>
+            </div>
+            <table>
+                <tbody>
+                    <tr>
+                        <td>Tax on sales</td>
+                        <td class="amt">$<?= number_format((float) ($pnl['tax_on_sales'] ?? 0), 2) ?></td>
+                    </tr>
+                    <tr>
+                        <td>Less: tax refunded</td>
+                        <td class="amt">$<?= number_format((float) ($pnl['tax_refunded'] ?? 0), 2) ?></td>
+                    </tr>
+                    <tr class="subtotal">
+                        <td>Net tax collected</td>
+                        <td class="amt">$<?= number_format($pnl['tax_collected'], 2) ?></td>
+                    </tr>
+                    <tr>
+                        <td>Taxable sales (net)</td>
+                        <td class="amt">$<?= number_format($pnl['net_sales'], 2) ?></td>
+                    </tr>
+                    <tr>
+                        <td>Invoices with tax</td>
+                        <td class="amt"><?= (int) ($pnl['tax_invoices'] ?? 0) ?> / <?= (int) $pnl['invoices'] ?></td>
+                    </tr>
+                    <tr>
+                        <td>Shop default rate</td>
+                        <td class="amt"><?= number_format($taxRateDefault, 2) ?>%</td>
+                    </tr>
+                    <tr>
+                        <td>Effective rate</td>
+                        <td class="amt"><?= number_format($taxEffective, 2) ?>%</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>Tax is added at checkout and kept out of profit. It is money held for tax, not shop earnings.</p>
+        </section>
+    </div>
+    <p style="color:var(--muted); font-size:0.8rem;">Operating expenses come from the Expenses page.<?php if ($pnl['missing_cost'] > 0): ?> <?= (int) $pnl['missing_cost'] ?> older sale line<?= $pnl['missing_cost'] === 1 ? '' : 's' ?> <?= $pnl['missing_cost'] === 1 ? 'has' : 'have' ?> no purchase price, so that cost is counted as $0.<?php endif; ?></p>
     <?php if (!empty($pnl['expense_lines'])): ?>
     <table>
-        <thead><tr><th>Date &amp; time</th><th>Expense</th><th>Amount</th><th>Note</th></tr></thead>
+        <thead><tr><th>Date &amp; time</th><th>Expense</th><th>Amount</th><th>Payment</th><th>Note</th></tr></thead>
         <tbody>
         <?php foreach ($pnl['expense_lines'] as $expense): ?>
             <?php $spentOn = (string) ($expense['spent_on'] ?? ''); ?>
@@ -300,6 +348,7 @@ require __DIR__ . '/includes/layout_top.php';
                 <td><?= e(strlen($spentOn) >= 16 ? $spentOn : (string) ($expense['created_at'] ?? $spentOn)) ?></td>
                 <td><?= e($expense['category'] ?? '') ?></td>
                 <td class="amt">$<?= number_format((float) ($expense['amount'] ?? 0), 2) ?></td>
+                <td><?= e(function_exists('expensePaymentLabel') ? expensePaymentLabel($expense) : ($expense['payment_type'] ?? '')) ?></td>
                 <td><?= e($expense['note'] ?? '') ?></td>
             </tr>
         <?php endforeach; ?>
@@ -353,13 +402,75 @@ require __DIR__ . '/includes/layout_top.php';
 </div>
 
 <style>
-    .pl-statement { width: 100%; max-width: 560px; margin-bottom: 8px; }
-    .pl-statement td { padding: 8px 0; }
-    .pl-statement td.amt { text-align: right; font-variant-numeric: tabular-nums; }
+    .pl-with-tax {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: stretch;
+        margin-bottom: 12px;
+    }
+    .pl-panel,
+    .tax-panel {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px 12px;
+    }
+    .pl-panel {
+        background:
+            linear-gradient(155deg, rgba(47, 111, 237, 0.14) 0%, rgba(47, 111, 237, 0.03) 55%, transparent 80%),
+            var(--surface);
+    }
+    .tax-panel {
+        background:
+            linear-gradient(155deg, rgba(139, 92, 246, 0.14) 0%, rgba(139, 92, 246, 0.03) 55%, transparent 80%),
+            var(--surface);
+    }
+    .pl-panel-head,
+    .tax-panel-head { margin-bottom: 10px; }
+    .pl-panel-head .label,
+    .tax-panel-head .label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+    .pl-panel-head .value,
+    .tax-panel-head .value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.03em;
+        margin-top: 2px;
+    }
+    .pl-panel-head .value { color: var(--primary); }
+    .tax-panel-head .value { color: var(--accent-purple); }
+    .pl-statement { width: 100%; max-width: none; margin: 0; }
+    .pl-statement td { padding: 7px 0; }
+    .pl-statement td:first-child { padding-right: 16px; }
+    .pl-statement td.amt {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        width: 1%;
+    }
     .pl-statement tr.subtotal td { font-weight: 700; border-top: 1px solid var(--border-strong); }
     .pl-statement tr.result td { font-weight: 700; font-size: 1.05rem; border-top: 2px solid var(--text); }
     .pl-gain { color: var(--success-text); }
     .pl-loss { color: var(--danger); }
+    .tax-panel table { width: 100%; margin: 0; }
+    .pl-panel td,
+    .tax-panel td { padding: 6px 0; font-size: 0.88rem; border: none; border-bottom: none; }
+    .tax-panel td.amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tax-panel tr.subtotal td { font-weight: 700; border-top: 1px solid var(--border-strong); }
+    .pl-panel p,
+    .tax-panel p { margin: auto 0 0; padding-top: 10px; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+    @media (max-width: 820px) {
+        .pl-with-tax { grid-template-columns: 1fr; }
+    }
 </style>
 
 <div class="card">

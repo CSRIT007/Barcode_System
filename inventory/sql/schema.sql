@@ -187,6 +187,8 @@ CREATE TABLE expenses (
   category VARCHAR(80) NULL,
   amount DECIMAL(12,2) NOT NULL DEFAULT 0,
   note TEXT NULL,
+  payment_type VARCHAR(20) NULL,
+  shift_id INT UNSIGNED NULL,
   created_at DATETIME NULL,
   updated_at DATETIME NULL,
   user_name VARCHAR(80) NULL,
