@@ -183,6 +183,14 @@ function loadCustomers(): array
     return jsonList(CUSTOMERS_FILE, []);
 }
 
+function customerCode(int $id): string
+{
+    if ($id <= 0) {
+        return '';
+    }
+    return 'C' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+}
+
 function customerName(int $id): string
 {
     if ($id <= 0) {

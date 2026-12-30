@@ -44,7 +44,7 @@ if ($tab === 'return') {
     .sr-hero { margin-bottom: 16px; }
     .sr-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .sr-hero h2 { margin: 0; font-size: 1.4rem; }
-    .sr-hero p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 64ch; }
+    .sr-hero p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
     .page-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .page-tabs a {
         display: inline-flex; align-items: center; gap: 8px;
@@ -349,7 +349,7 @@ require __DIR__ . '/includes/layout_top.php';
     .sr-hero { margin-bottom: 16px; }
     .sr-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .sr-hero h2 { margin: 0; font-size: 1.4rem; }
-    .sr-hero p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 64ch; }
+    .sr-hero p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
     .page-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .page-tabs a {
         display: inline-flex; align-items: center; gap: 8px;
@@ -446,7 +446,7 @@ require __DIR__ . '/includes/layout_top.php';
         <option value="0">Walk-in</option>
         <?php foreach (loadCustomers() as $customer): ?>
             <?php if (!customerIsActive($customer) && (int) ($cart['customer_id'] ?? 0) !== (int) $customer['id']) { continue; } ?>
-            <option value="<?= (int) $customer['id'] ?>" <?= (int) ($cart['customer_id'] ?? 0) === (int) $customer['id'] ? 'selected' : '' ?>><?= e($customer['name']) ?></option>
+            <option value="<?= (int) $customer['id'] ?>" <?= (int) ($cart['customer_id'] ?? 0) === (int) $customer['id'] ? 'selected' : '' ?>><?= e(customerCode((int) $customer['id']) . ' · ' . $customer['name']) ?></option>
         <?php endforeach; ?>
     </select>
     <input type="text" name="code" placeholder="Scan or type a barcode" autofocus>
@@ -545,7 +545,7 @@ require __DIR__ . '/includes/layout_top.php';
                 <option value="0">Walk-in</option>
                 <?php foreach (loadCustomers() as $customer): ?>
                     <?php if (!customerIsActive($customer) && (int) ($cart['customer_id'] ?? 0) !== (int) $customer['id']) { continue; } ?>
-                    <option value="<?= (int) $customer['id'] ?>" <?= (int) ($cart['customer_id'] ?? 0) === (int) $customer['id'] ? 'selected' : '' ?>><?= e($customer['name']) ?></option>
+                    <option value="<?= (int) $customer['id'] ?>" <?= (int) ($cart['customer_id'] ?? 0) === (int) $customer['id'] ? 'selected' : '' ?>><?= e(customerCode((int) $customer['id']) . ' · ' . $customer['name']) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>

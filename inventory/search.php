@@ -38,7 +38,7 @@ if (isset($_GET['ajax'])) {
         $rows[] = [
             'group' => 'Customer',
             'title' => $name,
-            'hint' => (string) ($customer['phone'] ?? ''),
+            'hint' => customerCode((int) ($customer['id'] ?? 0)) . ' · ' . (string) ($customer['phone'] ?? ''),
             'href' => 'customers.php?q=' . rawurlencode($name),
         ];
     }
@@ -146,10 +146,11 @@ require __DIR__ . '/includes/layout_top.php';
         <div class="card find-card">
             <h3>Customers <span><?= count($customers) ?></span></h3>
             <table class="find-table">
-                <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th></th></tr></thead>
+                <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Address</th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($customers as $customer): ?>
                     <tr>
+                        <td><?= e(customerCode((int) ($customer['id'] ?? 0))) ?></td>
                         <td><?= e($customer['name'] ?? '') ?></td>
                         <td><?= e($customer['phone'] ?? '') ?></td>
                         <td><?= e($customer['address'] ?? '') ?></td>

@@ -473,6 +473,7 @@ function globalSearch(string $term, int $limit = 12): array
                 (string) ($customer['phone'] ?? ''),
                 (string) ($customer['address'] ?? ''),
                 (string) ($customer['id'] ?? ''),
+                function_exists('customerCode') ? customerCode((int) ($customer['id'] ?? 0)) : '',
             ]));
             if (strpos($hay, $needle) !== false) {
                 $out['customers'][] = $customer;

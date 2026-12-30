@@ -75,9 +75,26 @@
     .app-sidebar a { color: var(--header-text); text-decoration: none; }
     .app-sidebar .brand { height: 56px; display: flex; align-items: center; padding: 0 16px; flex-shrink: 0; }
     .app-sidebar .brand h1 { font-size: 1rem; line-height: 1.15; margin: 0; font-weight: 700; }
-    .app-sidebar nav { display: flex; flex-direction: column; padding-top: 24px; padding-bottom: 12px; }
-    .app-sidebar nav a { display: flex; align-items: center; gap: 10px; padding: 10px 18px; opacity: 0.85; }
-    .app-sidebar nav a:hover, .app-sidebar nav a.active { opacity: 1; background: rgba(255,255,255,0.1); }
+    .app-sidebar nav { display: flex; flex-direction: column; gap: 0; padding: 24px 8px 12px; }
+    .app-sidebar nav a {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 10px; border-radius: 10px;
+        opacity: 0.85; background: transparent;
+        border: 1px solid transparent;
+        white-space: nowrap;
+        font-size: 0.92rem;
+        transition: background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+    .app-sidebar nav a:hover { opacity: 1; background: rgba(255,255,255,0.08); }
+    .app-sidebar nav a.active {
+        opacity: 1;
+        margin: 0;
+        padding: 10px;
+        background: rgba(255,255,255,0.14);
+        border-color: rgba(255,255,255,0.16);
+        box-shadow: inset 3px 0 0 #5a8dff, 0 4px 12px rgba(0,0,0,0.18);
+        font-weight: 600;
+    }
     .app-sidebar nav a .nav-ico { width: 16px; height: 16px; flex: 0 0 16px; display: block; opacity: 0.9; }
     .app-sidebar nav a.active .nav-ico { opacity: 1; }
     .app-topbar { position: fixed; top: 0; left: 230px; right: 0; height: 56px; z-index: 180; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 24px; background: var(--header-bg); color: var(--header-text); transition: left 0.2s ease; }

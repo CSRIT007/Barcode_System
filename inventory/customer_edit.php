@@ -34,12 +34,12 @@ $pageTitle = 'Edit Customer';
 require __DIR__ . '/includes/layout_top.php';
 ?>
 <div class="card" style="max-width:640px;">
-    <h2 style="margin-top:0;">Edit customer <?= (int) $customer['id'] ?></h2>
+    <h2 style="margin-top:0;">Edit customer <?= e(customerCode((int) $customer['id'])) ?></h2>
     <?php if ($error !== ''): ?><div class="errors"><?= e($error) ?></div><?php endif; ?>
     <form method="post" class="stack">
         <input type="hidden" name="id" value="<?= (int) $customer['id'] ?>">
-        <label for="number">Number</label>
-        <input type="text" id="number" value="<?= (int) $customer['id'] ?>" readonly>
+        <label for="customer_id">ID</label>
+        <input type="text" id="customer_id" value="<?= e(customerCode((int) $customer['id'])) ?>" readonly>
         <label for="name">Name</label>
         <input type="text" id="name" name="name" value="<?= e($name) ?>" required>
         <label for="gender">Gender</label>
