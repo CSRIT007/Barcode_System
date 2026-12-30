@@ -849,8 +849,22 @@ function dbSaveReturns(array $rows): void
     }
 }
 
+function dbEnsureExpenseUpdatedAt(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $col = db()->query("SHOW COLUMNS FROM expenses LIKE 'updated_at'")->fetch();
+    if (!$col) {
+        db()->exec('ALTER TABLE expenses ADD COLUMN updated_at DATETIME NULL AFTER created_at');
+    }
+}
+
 function dbLoadExpenses(): array
 {
+    dbEnsureExpenseUpdatedAt();
     $stmt = db()->query('SELECT * FROM expenses ORDER BY id');
     $rows = [];
     foreach ($stmt->fetchAll() as $r) {
@@ -861,6 +875,7 @@ function dbLoadExpenses(): array
             'amount' => (float) $r['amount'],
             'note' => (string) ($r['note'] ?? ''),
             'created_at' => (string) ($r['created_at'] ?? ''),
+            'updated_at' => (string) ($r['updated_at'] ?? ''),
             'user' => (string) ($r['user_name'] ?? ''),
             'counter' => (string) ($r['counter_name'] ?? ''),
         ];
@@ -870,15 +885,20 @@ function dbLoadExpenses(): array
 
 function dbSaveExpenses(array $rows): void
 {
+    dbEnsureExpenseUpdatedAt();
     $pdo = db();
     $pdo->beginTransaction();
     try {
         $pdo->exec('DELETE FROM expenses');
         $stmt = $pdo->prepare(
-            'INSERT INTO expenses (id, spent_on, category, amount, note, created_at, user_name, counter_name)
-             VALUES (?,?,?,?,?,?,?,?)'
+            'INSERT INTO expenses (id, spent_on, category, amount, note, created_at, updated_at, user_name, counter_name)
+             VALUES (?,?,?,?,?,?,?,?,?)'
         );
         foreach ($rows as $r) {
+            $updated = trim((string) ($r['updated_at'] ?? ''));
+            if ($updated === '') {
+                $updated = trim((string) ($r['created_at'] ?? ''));
+            }
             $stmt->execute([
                 (int) $r['id'],
                 (string) ($r['spent_on'] ?? ''),
@@ -886,6 +906,7 @@ function dbSaveExpenses(array $rows): void
                 (float) ($r['amount'] ?? 0),
                 (string) ($r['note'] ?? ''),
                 $r['created_at'] ?? null,
+                $updated !== '' ? $updated : null,
                 (string) ($r['user'] ?? ''),
                 (string) ($r['counter'] ?? ''),
             ]);

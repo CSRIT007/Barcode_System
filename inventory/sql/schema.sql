@@ -188,6 +188,7 @@ CREATE TABLE expenses (
   amount DECIMAL(12,2) NOT NULL DEFAULT 0,
   note TEXT NULL,
   created_at DATETIME NULL,
+  updated_at DATETIME NULL,
   user_name VARCHAR(80) NULL,
   counter_name VARCHAR(80) NULL
 ) ENGINE=InnoDB;

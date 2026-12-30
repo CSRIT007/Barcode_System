@@ -56,10 +56,11 @@ require __DIR__ . '/includes/layout_top.php';
         </form>
         <table>
             <tbody>
-                <tr><th>Date &amp; time</th><td><?= e(normalizeExpenseDate($spentValue)) ?></td></tr>
+                <tr><th>Transaction Date</th><td><?= e(normalizeExpenseDate($spentValue)) ?></td></tr>
                 <tr><th>Type</th><td><?= e($category) ?></td></tr>
                 <tr><th>Amount</th><td>$<?= number_format($amount, 2) ?></td></tr>
                 <tr><th>Note</th><td><?= e($note) !== '' ? e($note) : '—' ?></td></tr>
+                <tr><th>Date &amp; Time</th><td><?= e(expenseTrackedAt($expense)) ?></td></tr>
             </tbody>
         </table>
     <?php else: ?>
@@ -67,8 +68,10 @@ require __DIR__ . '/includes/layout_top.php';
         <?php if ($error !== ''): ?><div class="errors"><?= e($error) ?></div><?php endif; ?>
         <form method="post" class="stack">
             <input type="hidden" name="id" value="<?= $id ?>">
-            <label for="spent_on">Date &amp; time</label>
+            <label for="spent_on">Transaction Date</label>
             <input type="datetime-local" id="spent_on" name="spent_on" value="<?= e(expenseDatetimeLocalValue($spentValue)) ?>" required>
+            <label>Date &amp; Time</label>
+            <input type="text" value="<?= e(expenseTrackedAt($expense)) ?>" readonly title="Created or last edited">
             <label for="category">Type</label>
             <select id="category" name="category">
                 <?php foreach (expenseCategories() as $option): ?>

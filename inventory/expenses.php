@@ -81,10 +81,11 @@ require __DIR__ . '/includes/layout_top.php';
         width: 100%;
         table-layout: fixed;
     }
-    .expense-table .col-when { width: 240px; }
-    .expense-table .col-type { width: 150px; }
-    .expense-table .col-amount { width: 120px; }
-    .expense-table .col-user { width: 120px; white-space: nowrap; }
+    .expense-table .col-when { width: 210px; }
+    .expense-table .col-type { width: 130px; }
+    .expense-table .col-amount { width: 110px; }
+    .expense-table .col-tracked { width: 180px; white-space: nowrap; }
+    .expense-table .col-user { width: 110px; white-space: nowrap; }
     .expense-table .col-note {
         width: auto;
         white-space: nowrap;
@@ -112,7 +113,7 @@ require __DIR__ . '/includes/layout_top.php';
     <?php if ($error !== ''): ?><div class="errors"><?= e($error) ?></div><?php endif; ?>
     <?php if ($canEditExpenses): ?>
     <form method="post" class="toolbar expense-bar">
-        <input type="datetime-local" name="spent_on" title="Date and time" value="<?= e($spentValue) ?>" required>
+        <input type="datetime-local" name="spent_on" title="Transaction Date" value="<?= e($spentValue) ?>" required>
         <select name="category">
             <?php foreach (expenseCategories() as $category): ?>
                 <option value="<?= e($category) ?>"><?= e($category) ?></option>
@@ -126,10 +127,11 @@ require __DIR__ . '/includes/layout_top.php';
     <table class="expense-table">
         <thead>
             <tr>
-                <th class="col-when">Date &amp; time</th>
+                <th class="col-when">Transaction Date</th>
                 <th class="col-type">Type</th>
                 <th class="col-amount">Amount</th>
                 <th class="col-note">Note</th>
+                <th class="col-tracked">Date &amp; Time</th>
                 <th class="col-user">User</th>
                 <?php if ($showExpenseActions): ?><th class="col-actions">Actions</th><?php endif; ?>
             </tr>
@@ -141,6 +143,7 @@ require __DIR__ . '/includes/layout_top.php';
                 <td class="col-type"><?= e($row['category']) ?></td>
                 <td class="col-amount">$<?= number_format((float) $row['amount'], 2) ?></td>
                 <td class="col-note" title="<?= e($row['note'] ?? '') ?>"><?= e($row['note'] ?? '') ?></td>
+                <td class="col-tracked nowrap"><?= e(expenseTrackedAt($row)) ?></td>
                 <td class="col-user"><?= e($row['user'] ?? '') ?></td>
                 <?php if ($showExpenseActions): ?>
                 <td class="col-actions">

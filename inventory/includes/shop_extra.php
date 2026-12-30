@@ -133,6 +133,15 @@ function expenseDisplayWhen(array $row): string
     return strlen($spent) >= 16 ? $spent : (string) ($row['created_at'] ?? $spent);
 }
 
+function expenseTrackedAt(array $row): string
+{
+    $updated = trim((string) ($row['updated_at'] ?? ''));
+    if ($updated !== '') {
+        return $updated;
+    }
+    return trim((string) ($row['created_at'] ?? ''));
+}
+
 function expenseDatetimeLocalValue(string $spentOn): string
 {
     $spentOn = str_replace('T', ' ', trim($spentOn));
@@ -190,6 +199,7 @@ function addExpense(string $date, string $category, float $amount, string $note)
         return $error;
     }
     $date = normalizeExpenseDate($date);
+    $now = date('Y-m-d H:i:s');
     $rows = loadExpenses();
     $rows[] = [
         'id' => nextRecordId($rows),
@@ -197,7 +207,8 @@ function addExpense(string $date, string $category, float $amount, string $note)
         'category' => $category,
         'amount' => round($amount, 2),
         'note' => $note,
-        'created_at' => date('Y-m-d H:i:s'),
+        'created_at' => $now,
+        'updated_at' => $now,
         'user' => function_exists('currentUser') ? (currentUser() ?? 'System') : 'System',
         'counter' => counterName(),
     ];
@@ -225,6 +236,9 @@ function updateExpense(int $id, string $date, string $category, float $amount, s
         $rows[$i]['category'] = $category;
         $rows[$i]['amount'] = round($amount, 2);
         $rows[$i]['note'] = $note;
+        $rows[$i]['updated_at'] = date('Y-m-d H:i:s');
+        $rows[$i]['user'] = function_exists('currentUser') ? (currentUser() ?? 'System') : 'System';
+        $rows[$i]['counter'] = counterName();
         $found = true;
         break;
     }
